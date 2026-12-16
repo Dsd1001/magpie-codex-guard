@@ -73,9 +73,9 @@ jobs:
             echo "Immutable alpha release already exists; preserving published checksums for $TAG"
           else
             sha256sum "$ARCHIVE" bin/codex-guard-* > dist/SHA256SUMS
-            gh release create "$TAG" "$ARCHIVE" dist/SHA256SUMS --target "$(git rev-parse HEAD)" --title "$TAG" --prerelease --notes "Codex Guard alpha.34: pin Ikaleio/lm-detector at 7663b658 (2026-11-17), grow shared fingerprint bank from 64 to 72 models including GPT-6.2, and verify independent JavaScript/Go scoring parity. Detection and quarantine policy unchanged."
+            gh release create "$TAG" "$ARCHIVE" dist/SHA256SUMS --target "$(git rev-parse HEAD)" --title "$TAG" --prerelease --notes "Codex Guard ${VERSION}: use the pinned 83-model fingerprint bank (upstream 289cb528), align sequence checks and scoring prefixes with the upstream scorer, and retain the existing quarantine and recovery policies."
           fi
-      - name: Pin the just-published verified alpha.34 runtime in source installs
+      - name: Pin the just-published verified runtime in source installs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
