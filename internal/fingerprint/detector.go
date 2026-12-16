@@ -494,6 +494,7 @@ func parseNumbers(raw string) []int {
 }
 func sequenceLike(numbers [][]int) bool {
 	autocorr := []float64{}
+	nearby := make([]float64, 0, len(numbers))
 	steps := []float64{}
 	for _, nums := range numbers {
 		n := len(nums)
@@ -520,11 +521,19 @@ func sequenceLike(numbers [][]int) bool {
 		}
 		autocorr = append(autocorr, lag1/float64(n-1)/variance)
 		steps = append(steps, small/float64(n-1))
+		closePairs, pairs := 0, 0
+		for lag := 1; lag <= 3; lag++ {
+			for i := lag; i < n; i++ {
+				pairs++
+				if math.Abs(vv[i]-vv[i-lag]) <= 20 {
+					closePairs++
+				}
+			}
+		}
+		nearby = append(nearby, float64(closePairs)/float64(pairs))
 	}
-	// Match upstream shared-detector.ts (2026-10-24): reject only when
-	// BOTH signals are outside the model-like region. A valid model can
-	// have weak negative autocorrelation OR sufficiently few short steps.
-	return median(autocorr) <= -.23 || median(steps) <= .05
+	// Match upstream: any of the three sequence signals can qualify.
+	return median(autocorr) <= -.23 || median(steps) <= .05 || median(nearby) <= .07
 }
 func canonicalExpected(raw string) string {
 	s := strings.ToLower(strings.TrimSpace(raw))
@@ -565,6 +574,10 @@ func (d *Detector) Analyze(outputs []Output, expectedModel string) (Analysis, er
 		}
 		if len(numbers[i]) >= min {
 			result.Used++
+		}
+		// Keep diagnostics based on the full answer; score only the requested prefix.
+		if o.ExpectedCount > 0 && len(numbers[i]) > o.ExpectedCount {
+			numbers[i] = numbers[i][:o.ExpectedCount]
 		}
 	}
 	if result.Used != 3 {

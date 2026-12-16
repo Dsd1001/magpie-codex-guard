@@ -8,6 +8,12 @@
 
 默认通过模型指纹检测判断响应是否与预期模型一致：一次完整检测包含 3 次采样，评分在本地完成。保留原有普通客观题、自定义题库、隔离复测与恢复规则。本插件不保证模型指纹是百分之百准确的身份认证，请为检测模型选择合适的指纹参考。
 
+## 源码中的 83 模型指纹库
+
+- 固定 [上游 2026-12-14 快照](https://github.com/Ikaleio/dubias/commit/289cb52859c35b25c05f058445fcd9d55e27c9de)。新增 13 个模型，包括 GPT-6.3 Astra；上游移除 OpenPangu 2.0 Flash 和 Pro。
+- 与上游使用相同的三项序列判据。超量回答只用请求数量的有效整数评分，诊断仍统计完整回答。隔离与恢复策略不变。
+- 此节描述源码；已发布的 alpha.34 安装包不随源码自动变更。
+
 ## alpha.34 指纹数据库更新
 
 - 将 [Ikaleio/lm-detector](https://github.com/Ikaleio/lm-detector) 固定到 2026-11-17 的 [`7663b658`](https://github.com/Ikaleio/lm-detector/commit/7663b6580cb6c9123da72e9218e700537544f1db)，指纹库从 **64 个模型更新至 72 个**。

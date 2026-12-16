@@ -1,7 +1,7 @@
 {
   "schema": "robust-number-fingerprint-bank",
-  "built_at": "2026-11-17T19:37:59.839365+00:00",
-  "source_reference_sha256": "606f097afcfd87785959fe4b542ad9c95fd45aa8df2ffcc73cac30cbbd8b873b",
+  "built_at": "2026-12-14T11:57:33.071Z",
+  "source_reference_sha256": "f478a137ded80f78953c40757cb8c2400291800a847a963b4a86c6548c6f34c4",
   "models": [
     {
       "id": "claude-haiku-4.5",
@@ -22,7 +22,7 @@
       "display_name": "claude-sonnet-5",
       "family": "claude",
       "family_name": "Claude",
-      "response_count": 36
+      "response_count": 72
     },
     {
       "id": "claude-opus-4.6",
@@ -50,7 +50,7 @@
       "display_name": "claude-opus-5",
       "family": "claude",
       "family_name": "Claude",
-      "response_count": 61
+      "response_count": 94
     },
     {
       "id": "claude-fable-5.1",
@@ -445,20 +445,6 @@
       "response_count": 36
     },
     {
-      "id": "openpangu-2.0-flash",
-      "display_name": "openpangu-2.0-flash",
-      "family": "openpangu",
-      "family_name": "openPangu",
-      "response_count": 36
-    },
-    {
-      "id": "openpangu-2.0-pro",
-      "display_name": "openpangu-2.0-pro",
-      "family": "openpangu",
-      "family_name": "openPangu",
-      "response_count": 36
-    },
-    {
       "id": "muse-ember",
       "display_name": "muse-ember",
       "family": "muse",
@@ -477,21 +463,21 @@
       "display_name": "gemini-4-carbon",
       "family": "gemini",
       "family_name": "Gemini",
-      "response_count": 36
+      "response_count": 144
     },
     {
       "id": "gemini-4-argon",
       "display_name": "gemini-4-argon",
       "family": "gemini",
       "family_name": "Gemini",
-      "response_count": 36
+      "response_count": 144
     },
     {
       "id": "gemini-4-hydrogen",
       "display_name": "gemini-4-hydrogen",
       "family": "gemini",
       "family_name": "Gemini",
-      "response_count": 36
+      "response_count": 144
     },
     {
       "id": "gpt-6.2-sol",
@@ -505,6 +491,97 @@
       "display_name": "gpt-6.2-astra",
       "family": "gpt",
       "family_name": "GPT",
+      "response_count": 36
+    },
+    {
+      "id": "gemini-4-neon",
+      "display_name": "gemini-4-neon",
+      "family": "gemini",
+      "family_name": "Gemini",
+      "response_count": 144
+    },
+    {
+      "id": "hy4",
+      "display_name": "hy4",
+      "family": "hunyuan",
+      "family_name": "Hunyuan",
+      "response_count": 36
+    },
+    {
+      "id": "hy4-flash",
+      "display_name": "hy4-flash",
+      "family": "hunyuan",
+      "family_name": "Hunyuan",
+      "response_count": 36
+    },
+    {
+      "id": "glm-5.4",
+      "display_name": "glm-5.4",
+      "family": "glm",
+      "family_name": "GLM",
+      "response_count": 36
+    },
+    {
+      "id": "swe-2.1",
+      "display_name": "SWE-2.1",
+      "family": "swe",
+      "family_name": "SWE",
+      "response_count": 36
+    },
+    {
+      "id": "qwen4-max",
+      "display_name": "qwen4-max",
+      "family": "qwen",
+      "family_name": "Qwen",
+      "response_count": 36
+    },
+    {
+      "id": "step-5",
+      "display_name": "step-5",
+      "family": "step",
+      "family_name": "Step",
+      "response_count": 36
+    },
+    {
+      "id": "ergo-1.0",
+      "display_name": "ergo-1.0",
+      "family": "ergo",
+      "family_name": "Amazon Ergo",
+      "response_count": 36
+    },
+    {
+      "id": "minimax-m4",
+      "display_name": "minimax-m4",
+      "family": "minimax",
+      "family_name": "MiniMax",
+      "response_count": 36
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "display_name": "qwen4-35b-a3b",
+      "family": "qwen",
+      "family_name": "Qwen",
+      "response_count": 36
+    },
+    {
+      "id": "muse-ember-1.1",
+      "display_name": "muse-ember-1.1",
+      "family": "muse",
+      "family_name": "Muse",
+      "response_count": 36
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "display_name": "gpt-6.3-astra",
+      "family": "gpt",
+      "family_name": "GPT",
+      "response_count": 36
+    },
+    {
+      "id": "deepseek-v4.1-flash-1214",
+      "display_name": "deepseek-v4.1-flash-1214",
+      "family": "deepseek",
+      "family_name": "DeepSeek",
       "response_count": 36
     }
   ]

@@ -12,8 +12,8 @@ func TestLoadOfficialArtifact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Models()) != 72 {
-		t.Fatalf("want 72 models from upstream 2026-11-17, got %d", len(d.Models()))
+	if len(d.Models()) != 83 {
+		t.Fatalf("want 83 models from pinned upstream 2026-12-14, got %d", len(d.Models()))
 	}
 	if canonicalExpected("codex/gpt-6.1-sol") != "gpt-6-astra" {
 		t.Fatal("merged-model alias broken")
@@ -25,12 +25,26 @@ func TestLoadOfficialArtifact(t *testing.T) {
 			t.Fatal("merged model label missing")
 		}
 	}
-	for _, id := range []string{"gpt-6.1-terra", "kimi-k3.1-pro", "gemini-3.5-flash-lite", "minimax-m3.1-flash", "openpangu-2.0-flash", "openpangu-2.0-pro", "muse-ember", "claude-fable-5.2", "gemini-4-carbon", "gemini-4-hydrogen", "gpt-6.2-sol", "gpt-6.2-astra"} {
+	for _, id := range []string{
+		"gpt-6.2-sol", "gpt-6.2-astra", "gemini-4-neon", "hy4", "hy4-flash", "glm-5.4", "swe-2.1",
+		"qwen4-max", "step-5", "ergo-1.0", "minimax-m4", "qwen4-35b-a3b", "muse-ember-1.1",
+		"gpt-6.3-astra", "deepseek-v4.1-flash-1214",
+	} {
 		if !known[id] {
 			t.Fatalf("new upstream fingerprint model missing: %s", id)
 		}
 		if _, found := d.ResolveExpected("codex/" + id); !found {
 			t.Fatalf("upstream model missing from expected-model resolver: %s", id)
+		}
+	}
+	for _, id := range []string{"openpangu-2.0-flash", "openpangu-2.0-pro"} {
+		if known[id] {
+			t.Fatalf("retired upstream fingerprint still available: %s", id)
+		}
+	}
+	for _, m := range d.Models() {
+		if _, ok := d.ResolveExpected(m.ID); !ok {
+			t.Fatalf("cannot resolve bundled model %q", m.ID)
 		}
 	}
 }
@@ -82,9 +96,8 @@ func TestIndeterminateOnPartialOrUnsupported(t *testing.T) {
 }
 
 func TestSequenceShapeMatchesLatestUpstreamORRule(t *testing.T) {
-	// A model-like number sequence only needs one of the two signals:
-	// either sufficiently negative lag-1 autocorrelation, OR few short
-	// steps. This changed upstream on 2026-10-24 (ef6badb71016).
+	// Any one of the three signals can qualify: negative lag-1 correlation,
+	// few short adjacent steps, or few close pairs across lags 1–3.
 	alternating := make([]int, 300)
 	largeSteps := make([]int, 300)
 	sorted := make([]int, 300)

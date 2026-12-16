@@ -8,28 +8,28 @@
       "top5": [
         {
           "model": "gpt-6-astra",
-          "probability": 0.999962850524842,
-          "score": 4.216762827691404
+          "probability": 0.9999837877588588,
+          "score": 4.2068409359724335
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "probability": 0.00001035410983170643,
+          "score": 2.00020940703523
         },
         {
           "model": "gpt-6-sol",
-          "probability": 0.000025199255079838152,
-          "score": 1.9354137956114912
+          "probability": 0.0000035538511618433307,
+          "score": 1.794629833749259
+        },
+        {
+          "model": "step-5",
+          "probability": 7.586311411761073e-7,
+          "score": 1.497748393647051
         },
         {
           "model": "gpt-6.2-sol",
-          "probability": 0.0000042244893993838255,
-          "score": 1.5506343988971705
-        },
-        {
-          "model": "gpt-6.1-terra",
-          "probability": 0.0000034697317828050954,
-          "score": 1.5082288741238266
-        },
-        {
-          "model": "gpt-6.2-astra",
-          "probability": 9.079892378587964e-7,
-          "score": 1.2193937506808046
+          "probability": 4.770131145696433e-7,
+          "score": 1.4085512612449387
         }
       ]
     },
@@ -41,28 +41,28 @@
       "top5": [
         {
           "model": "gpt-6-astra",
-          "probability": 0.9999350894651934,
-          "score": 4.0676630266296705
+          "probability": 0.9999705424630885,
+          "score": 3.969350530368297
+        },
+        {
+          "model": "step-5",
+          "probability": 0.000009632752262571564,
+          "score": 1.7488385244397828
         },
         {
           "model": "gpt-6-sol",
-          "probability": 0.000024178286053967742,
-          "score": 1.7774089896729017
+          "probability": 0.000006529221516913049,
+          "score": 1.6740772961985724
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "probability": 0.0000049143680840465264,
+          "score": 1.6194552259579291
         },
         {
           "model": "gpt-6.1-terra",
-          "probability": 0.000015594986637749602,
-          "score": 1.6829320569140527
-        },
-        {
-          "model": "gpt-6.2-astra",
-          "probability": 0.00000880391105107706,
-          "score": 1.5597465672468582
-        },
-        {
-          "model": "gpt-6.2-sol",
-          "probability": 0.000008678656882975403,
-          "score": 1.5566592933398484
+          "probability": 0.0000029198642818537843,
+          "score": 1.5193664698105203
         }
       ]
     },
@@ -74,28 +74,28 @@
       "top5": [
         {
           "model": "gpt-6-sol",
-          "probability": 0.999971988570353,
-          "score": 4.2018286888428324
+          "probability": 0.9999968019349371,
+          "score": 4.429280028714681
         },
         {
           "model": "gpt-6-astra",
-          "probability": 0.000012873373273582178,
-          "score": 1.7757685507426282
-        },
-        {
-          "model": "deepseek-v4.1-flash-1017",
-          "probability": 0.000004398721124296247,
-          "score": 1.5444058842556998
-        },
-        {
-          "model": "gpt-5.6-sol",
-          "probability": 0.0000042067977373244465,
-          "score": 1.534794108539319
+          "probability": 0.000002165000150044012,
+          "score": 1.9217866524022242
         },
         {
           "model": "gpt-6.1-terra",
-          "probability": 0.000003062539430929563,
-          "score": 1.466397265470665
+          "probability": 2.788780441461363e-7,
+          "score": 1.5277955815012478
+        },
+        {
+          "model": "deepseek-v4.1-flash-1214",
+          "probability": 1.5100305407992878e-7,
+          "score": 1.4098569930994431
+        },
+        {
+          "model": "deepseek-v4.1-flash-1017",
+          "probability": 1.4780014001180332e-7,
+          "score": 1.4057353907671701
         }
       ]
     },
@@ -107,28 +107,28 @@
       "top5": [
         {
           "model": "gpt-6-sol",
-          "probability": 0.9999883292827414,
-          "score": 4.4196610959072835
-        },
-        {
-          "model": "gpt-5.5",
-          "probability": 0.0000031211948538753816,
-          "score": 1.68831358951737
+          "probability": 0.9999977973145472,
+          "score": 4.488066100180762
         },
         {
           "model": "gpt-6-astra",
-          "probability": 0.0000031116528093196575,
-          "score": 1.6876539053879807
+          "probability": 8.543611161541331e-7,
+          "score": 1.8018171582109472
         },
         {
-          "model": "gpt-5.6-sol",
-          "probability": 0.0000021209880211982643,
-          "score": 1.6050771386236546
+          "model": "gpt-5.5",
+          "probability": 5.005115319706809e-7,
+          "score": 1.6990182437761154
         },
         {
           "model": "gpt-6.1-terra",
-          "probability": 0.0000020013075914086937,
-          "score": 1.5925634068550534
+          "probability": 3.6987589360518826e-7,
+          "score": 1.640870639929459
+        },
+        {
+          "model": "gpt-5.6-sol",
+          "probability": 2.1403538060672388e-7,
+          "score": 1.5357065350623769
         }
       ]
     },
@@ -140,28 +140,28 @@
       "top5": [
         {
           "model": "gpt-5.6-sol",
-          "probability": 0.9999574641255431,
-          "score": 4.301126745230889
+          "probability": 0.9999949021721327,
+          "score": 4.507890697840123
         },
         {
           "model": "gpt-6-sol",
-          "probability": 0.000018363712326823927,
-          "score": 1.9516016629744968
+          "probability": 0.000002526104042683567,
+          "score": 2.0300532710698658
         },
         {
           "model": "gpt-5.5",
-          "probability": 0.000011781425585113593,
-          "score": 1.855972727926027
+          "probability": 0.0000014928034026893416,
+          "score": 1.9289270849129625
         },
         {
           "model": "gpt-6-luna",
-          "probability": 0.000004341131763468287,
-          "score": 1.6408676791476575
+          "probability": 3.2487873270302415e-7,
+          "score": 1.6357583794741786
         },
         {
           "model": "gpt-5.6-terra",
-          "probability": 0.0000028992160271076697,
-          "score": 1.553890794686703
+          "probability": 3.2304671871366573e-7,
+          "score": 1.6346712173728064
         }
       ]
     },
@@ -173,28 +173,28 @@
       "top5": [
         {
           "model": "gpt-5.6-sol",
-          "probability": 0.9999926308812006,
-          "score": 4.60784632294075
-        },
-        {
-          "model": "gpt-6-sol",
-          "probability": 0.00000338521323926309,
-          "score": 1.8939928185405135
+          "probability": 0.9999994875326629,
+          "score": 4.773531714490913
         },
         {
           "model": "gpt-5.5",
-          "probability": 0.000002419377318193761,
-          "score": 1.8216210078159873
+          "probability": 2.6348672156359286e-7,
+          "score": 1.861132586445402
+        },
+        {
+          "model": "gpt-6-sol",
+          "probability": 1.4607937461386834e-7,
+          "score": 1.7477351910710728
         },
         {
           "model": "gpt-6.1-terra",
-          "probability": 4.7032725369098094e-7,
-          "score": 1.4687456081349668
+          "probability": 3.675221789790251e-8,
+          "score": 1.4824437445425378
         },
         {
           "model": "gpt-6-astra",
-          "probability": 3.621006369910798e-7,
-          "score": 1.4124034649867083
+          "probability": 2.4688792957468974e-8,
+          "score": 1.4059584661516316
         }
       ]
     },
@@ -206,28 +206,28 @@
       "top5": [
         {
           "model": "claude-opus-5",
-          "probability": 0.999951755759383,
-          "score": 4.618235486709343
+          "probability": 0.9999783574730792,
+          "score": 4.431118892811551
         },
         {
           "model": "claude-fable-5",
-          "probability": 0.000042016828421097595,
-          "score": 2.4470399873887665
+          "probability": 0.000012842898232126997,
+          "score": 2.265899831114819
+        },
+        {
+          "model": "qwen4-35b-a3b",
+          "probability": 0.000007203212101936656,
+          "score": 2.154730365850816
         },
         {
           "model": "claude-fable-5.1",
-          "probability": 0.000002725081742929585,
-          "score": 1.8576552437856424
+          "probability": 6.129554757469643e-7,
+          "score": 1.6810358550927678
         },
         {
           "model": "claude-sonnet-5",
-          "probability": 0.0000022321636170367503,
-          "score": 1.81466671165465
-        },
-        {
-          "model": "glm-5.3",
-          "probability": 3.9415090159550763e-7,
-          "score": 1.4410742874334135
+          "probability": 3.674182495007117e-7,
+          "score": 1.582645520514911
         }
       ]
     },
@@ -239,28 +239,28 @@
       "top5": [
         {
           "model": "claude-opus-5",
-          "probability": 0.9999724582027388,
-          "score": 4.624474985801681
+          "probability": 0.9999888949599681,
+          "score": 4.503679907760745
         },
         {
           "model": "claude-fable-5",
-          "probability": 0.000020084062985193022,
-          "score": 2.2942404217716095
+          "probability": 0.000006787199666720218,
+          "score": 2.2158528514617624
         },
         {
           "model": "hy4-preview",
-          "probability": 0.000003101001367132901,
-          "score": 1.8917324394008885
+          "probability": 0.0000022870885553219815,
+          "score": 2.0067345650544315
+        },
+        {
+          "model": "qwen4-35b-a3b",
+          "probability": 0.0000010669670628897036,
+          "score": 1.8601540632242408
         },
         {
           "model": "claude-fable-5.1",
-          "probability": 0.0000017202964787639214,
-          "score": 1.764781923754248
-        },
-        {
-          "model": "glm-5.3-flash",
-          "probability": 7.587040099067848e-7,
-          "score": 1.5884041567820502
+          "probability": 4.4632840935125726e-7,
+          "score": 1.6926069530594723
         }
       ]
     },
@@ -272,28 +272,28 @@
       "top5": [
         {
           "model": "claude-haiku-4.5",
-          "probability": 0.999999986581374,
-          "score": 5.468179937450843
+          "probability": 0.9999999996909579,
+          "score": 5.727166807644301
         },
         {
           "model": "seed-2.1-turbo",
-          "probability": 3.7474012670081065e-9,
-          "score": 1.2879341062322667
-        },
-        {
-          "model": "mimo-v2.5",
-          "probability": 2.3751594385530604e-9,
-          "score": 1.1896883620867214
-        },
-        {
-          "model": "deepseek-v3.2",
-          "probability": 1.2132918058926072e-9,
-          "score": 1.044963269009966
+          "probability": 6.337387621715112e-11,
+          "score": 1.2128303611862608
         },
         {
           "model": "deepseek-v4-flash",
-          "probability": 8.907428920099022e-10,
-          "score": 0.9783806736645188
+          "probability": 3.7869330513780854e-11,
+          "score": 1.1138404642156159
+        },
+        {
+          "model": "grok-4.5",
+          "probability": 3.073596208427668e-11,
+          "score": 1.0737169559674837
+        },
+        {
+          "model": "deepseek-v3.2",
+          "probability": 2.6314877932417472e-11,
+          "score": 1.0438612212002363
         }
       ]
     },
@@ -305,28 +305,28 @@
       "top5": [
         {
           "model": "claude-haiku-4.5",
-          "probability": 0.9999999955311398,
-          "score": 5.765077563216866
+          "probability": 0.9999999998194664,
+          "score": 5.960784014917644
         },
         {
           "model": "deepseek-v3.2",
-          "probability": 2.3688224594787016e-9,
-          "score": 1.4860103865979133
+          "probability": 1.1742509354935342e-10,
+          "score": 1.5650156488101628
         },
         {
           "model": "mimo-v2.5",
-          "probability": 5.06591882619065e-10,
-          "score": 1.1536878693400898
+          "probability": 2.0726457638409382e-11,
+          "score": 1.2315845790242446
         },
         {
           "model": "grok-4.5",
-          "probability": 4.94864782623216e-10,
-          "score": 1.1486417317490019
+          "probability": 1.2371851793317757e-11,
+          "score": 1.1323876342071295
         },
         {
-          "model": "seed-2.1-turbo",
-          "probability": 2.0117314132919673e-10,
-          "score": 0.9547092657109187
+          "model": "gemini-4-argon",
+          "probability": 3.4235225542664423e-12,
+          "score": 0.8853976515823767
         }
       ]
     },
@@ -338,28 +338,28 @@
       "top5": [
         {
           "model": "gemini-3.1-pro-preview",
-          "probability": 0.9999979697954083,
-          "score": 4.744309261696358
+          "probability": 0.9999995311508847,
+          "score": 4.833580798148769
         },
         {
           "model": "gemini-3.6-flash",
-          "probability": 7.40752693867828e-7,
-          "score": 1.7030739556253274
+          "probability": 1.6174361736911958e-7,
+          "score": 1.827366987581032
         },
         {
-          "model": "gemini-2.5-pro",
-          "probability": 3.1869607280839e-7,
-          "score": 1.5213554051630347
+          "model": "gemini-4-hydrogen",
+          "probability": 1.1580709545275262e-7,
+          "score": 1.763139858542331
         },
         {
-          "model": "gemini-3.5-flash",
-          "probability": 1.9727253207570846e-7,
-          "score": 1.418013426030508
+          "model": "gemini-4-neon",
+          "probability": 3.3883743365395616e-8,
+          "score": 1.5268702151006326
         },
         {
-          "model": "gemini-3.5-flash-lite",
-          "probability": 1.9423013600742835e-7,
-          "score": 1.4146647700238388
+          "model": "gemini-3.8-flash",
+          "probability": 2.982037301929335e-8,
+          "score": 1.5023119132238523
         }
       ]
     },
@@ -371,28 +371,28 @@
       "top5": [
         {
           "model": "gemini-3.1-pro-preview",
-          "probability": 0.9999991624300589,
-          "score": 4.7355868115729916
+          "probability": 0.9999999473022677,
+          "score": 4.9419050033905965
         },
         {
           "model": "gemini-3.5-flash",
-          "probability": 2.627507890531942e-7,
-          "score": 1.471043568867648
+          "probability": 1.6621700434899493e-8,
+          "score": 1.4982710315613617
+        },
+        {
+          "model": "gemini-4-hydrogen",
+          "probability": 1.055457263789846e-8,
+          "score": 1.4109621080140982
         },
         {
           "model": "gemini-3.8-flash",
-          "probability": 1.9316436038728025e-7,
-          "score": 1.4047565830313857
+          "probability": 6.278452370643785e-9,
+          "score": 1.311102195108519
         },
         {
           "model": "gemini-3.5-flash-lite",
-          "probability": 1.0247355775080641e-7,
-          "score": 1.2681735889525965
-        },
-        {
-          "model": "gemini-3.6-flash",
-          "probability": 5.4992369981933686e-8,
-          "score": 1.1340739603205126
+          "probability": 3.394994176018558e-9,
+          "score": 1.192904657677465
         }
       ]
     },
@@ -404,28 +404,28 @@
       "top5": [
         {
           "model": "deepseek-v3.2",
-          "probability": 0.9999987408793971,
-          "score": 4.793452331220527
+          "probability": 0.9999998763270235,
+          "score": 4.898914612678914
         },
         {
           "model": "gpt-4o",
-          "probability": 4.5775063651189617e-7,
-          "score": 1.648510650643712
+          "probability": 3.915459566846141e-8,
+          "score": 1.61999949475884
+        },
+        {
+          "model": "kimi-k3",
+          "probability": 1.6960055642751145e-8,
+          "score": 1.4591547788829926
         },
         {
           "model": "deepseek-v4-flash",
-          "probability": 2.566979329968602e-7,
-          "score": 1.523887857129619
+          "probability": 1.4191174252931243e-8,
+          "score": 1.4248885576216461
         },
         {
-          "model": "mimo-v2.5",
-          "probability": 1.6479589807835975e-7,
-          "score": 1.4284011342962974
-        },
-        {
-          "model": "qwen3.8-flash",
-          "probability": 1.3167839209914713e-7,
-          "score": 1.3800654850252063
+          "model": "step-5",
+          "probability": 1.1614596334254445e-8,
+          "score": 1.3863704193851272
         }
       ]
     },
@@ -437,28 +437,28 @@
       "top5": [
         {
           "model": "deepseek-v3.2",
-          "probability": 0.9999967937216219,
-          "score": 4.538591252001166
-        },
-        {
-          "model": "grok-4.6",
-          "probability": 7.241029815683662e-7,
-          "score": 1.492458282925761
+          "probability": 0.999998930978077,
+          "score": 4.670683790209875
         },
         {
           "model": "kimi-k3.1-pro",
-          "probability": 5.008151469200193e-7,
-          "score": 1.413021827749517
+          "probability": 8.367798664231434e-7,
+          "score": 1.9804372545165185
+        },
+        {
+          "model": "gpt-4o",
+          "probability": 8.227144002771703e-8,
+          "score": 1.5345133934280153
         },
         {
           "model": "grok-4.5",
-          "probability": 4.5861781288655595e-7,
-          "score": 1.3940577637021165
+          "probability": 3.2168429457078065e-8,
+          "score": 1.353986126871043
         },
         {
-          "model": "openpangu-2.0-flash",
-          "probability": 3.1957997424951554e-7,
-          "score": 1.3162343767535603
+          "model": "grok-4.6",
+          "probability": 2.841740260506339e-8,
+          "score": 1.3301506233909586
         }
       ]
     },
@@ -477,28 +477,28 @@
       "top5": [
         {
           "model": "gpt-6-astra",
-          "probability": 0.999962850524842,
-          "score": 4.216762827691404
+          "probability": 0.9999837877588588,
+          "score": 4.2068409359724335
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "probability": 0.00001035410983170643,
+          "score": 2.00020940703523
         },
         {
           "model": "gpt-6-sol",
-          "probability": 0.000025199255079838152,
-          "score": 1.9354137956114912
+          "probability": 0.0000035538511618433307,
+          "score": 1.794629833749259
+        },
+        {
+          "model": "step-5",
+          "probability": 7.586311411761073e-7,
+          "score": 1.497748393647051
         },
         {
           "model": "gpt-6.2-sol",
-          "probability": 0.0000042244893993838255,
-          "score": 1.5506343988971705
-        },
-        {
-          "model": "gpt-6.1-terra",
-          "probability": 0.0000034697317828050954,
-          "score": 1.5082288741238266
-        },
-        {
-          "model": "gpt-6.2-astra",
-          "probability": 9.079892378587964e-7,
-          "score": 1.2193937506808046
+          "probability": 4.770131145696433e-7,
+          "score": 1.4085512612449387
         }
       ]
     }
