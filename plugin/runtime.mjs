@@ -5,16 +5,16 @@ import { chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 
-const RELEASE = 'v0.1.0-alpha.35';
-const RELEASE_FILE = 'magpie-codex-guard-0.1.0-alpha.35.tgz';
+const RELEASE = 'v0.1.0-alpha.36';
+const RELEASE_FILE = 'magpie-codex-guard-0.1.0-alpha.36.tgz';
 const ARCHIVE_URL =
   `https://github.com/Dsd1001/magpie-codex-guard/releases/download/${RELEASE}/${RELEASE_FILE}`;
-const ARCHIVE_SHA256 = 'd4e2254b9d114abdb9791be138e6d239fc3207958dd981e7e499c2b82e3b39f6';
+const ARCHIVE_SHA256 = '43d7dac888f590c4fc3039414096d4bd13c52c6d825345da8fcfb52dec83f8be';
 const MAX_ARCHIVE_BYTES = 60 * 1024 * 1024;
 const BINARIES = Object.freeze({
-  'linux-amd64': '22c05b7b761c6f30cad927d6d0d1c6b7b2d520633451ddb1bfdd8cdb8d4bbf1a',
-  'linux-arm64': '113ad8de7cfa011101cc8d766f9e87094997344458d89fa01a35cd20d4675f8a',
-  'darwin-arm64': '7bf37cf7a1c65a8a2c5193d196a50ee87a5f83003feee592c4181a6076066324',
+  'linux-amd64': '9f65d167429454708c0ef58cf612ffe371d9b11f07886f9d4aaa605e46aa3c6d',
+  'linux-arm64': '0319418190b7f884b3ccbaa9f0c8c57866bada07ba0e9a93d03ce6b9a351daab',
+  'darwin-arm64': '52c8007a018c3642eed6a9636a68bd1b1f8046779bd99b95833c1ff23ebcaa4f',
 });
 
 async function fileDigest(file) {
@@ -79,7 +79,7 @@ export async function resolveBinary({ root, dataDir, binaryPath, fetcher = fetch
   try {
     const response = await fetcher(ARCHIVE_URL, {
       redirect: 'follow',
-      headers: { 'User-Agent': 'magpie-codex-guard/0.1.0-alpha.35' },
+      headers: { 'User-Agent': 'magpie-codex-guard/0.1.0-alpha.36' },
     });
     if (!response.ok) throw new Error(`下载失败：HTTP ${response.status}`);
     const length = Number(response.headers?.get?.('content-length') || 0);
