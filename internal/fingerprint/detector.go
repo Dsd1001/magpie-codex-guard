@@ -80,10 +80,11 @@ type Ranker struct {
 	} `json:"positional"`
 }
 type Calibration struct {
-	Schema  string  `json:"schema"`
-	Method  string  `json:"method"`
-	Tau     float64 `json:"tau"`
-	Binding struct {
+	Schema    string  `json:"schema"`
+	Method    string  `json:"method"`
+	Tau       float64 `json:"tau"`
+	RerankTau float64 `json:"rerank_tau"`
+	Binding   struct {
 		BaseSHA256      string   `json:"base_sha256"`
 		ReferenceSHA256 string   `json:"reference_sha256"`
 		ModelIDs        []string `json:"model_ids"`
@@ -97,6 +98,7 @@ type Artifact struct {
 	ModelIDs              []string     `json:"model_ids"`
 	ResponseCounts        Tensor       `json:"response_counts"`
 	Calibration           *Calibration `json:"calibration"`
+	Rerank                []Tensor     `json:"rerank"`
 	Ranker                Ranker       `json:"ranker"`
 }
 type Model struct {
@@ -111,11 +113,12 @@ type Metadata struct {
 	Models  []Model `json:"models"`
 }
 type Detector struct {
-	artifact Artifact
-	meta     Metadata
-	floats   []float32
-	refNorms [][]float64
-	version  string
+	rerankReferences [][]uint32
+	artifact         Artifact
+	meta             Metadata
+	floats           []float32
+	refNorms         [][]float64
+	version          string
 }
 
 func Load() (*Detector, error) { return Decode(encoded, encodedMeta) }
@@ -167,6 +170,27 @@ func Decode(data, meta []byte) (*Detector, error) {
 	}
 	if len(artifact.Ranker.References) != len(metadata.Models) || len(artifact.Ranker.Positional.Weights) != len(metadata.Models) {
 		return nil, errors.New("scorer model dimensions mismatch")
+	}
+	if artifact.Rerank != nil {
+		if len(artifact.Rerank) != len(metadata.Models) {
+			return nil, errors.New("invalid shortlist model dimensions")
+		}
+		d.rerankReferences = make([][]uint32, len(artifact.Rerank))
+		for i, ref := range artifact.Rerank {
+			n := ref.Len()
+			if n < 1 || (ref.Inline == nil && (ref.Offset < 0 || ref.Offset > len(d.floats) || n > len(d.floats)-ref.Offset)) {
+				return nil, errors.New("invalid shortlist reference tensor")
+			}
+			words := make([]uint32, n)
+			for j := range words {
+				v := d.at(ref, j)
+				if !(v >= 0 && v <= math.MaxUint32 && v == math.Trunc(v)) {
+					return nil, errors.New("invalid shortlist reference word")
+				}
+				words[j] = uint32(v)
+			}
+			d.rerankReferences[i] = words
+		}
 	}
 	d.refNorms = make([][]float64, len(artifact.Ranker.References))
 	for i, rs := range artifact.Ranker.References {
@@ -403,11 +427,23 @@ func (d *Detector) rankShared(numbers [][]int) ([]float64, error) {
 			return nil, errors.New("invalid ranking score")
 		}
 	}
+	if d.rerankReferences != nil {
+		if err := adjustShortlist(rank, numbers, d.rerankReferences); err != nil {
+			return nil, fmt.Errorf("shortlist scoring: %w", err)
+		}
+	}
 	return rank, nil
 }
 func (d *Detector) calibrate(rank []float64) []float64 {
 	cal := d.artifact.Calibration
-	if cal == nil || cal.Schema != "shared-confidence-v2" || cal.Method != "ranking-temperature" || cal.Tau < .001 || cal.Tau > 1000 || cal.Binding.BaseSHA256 != d.artifact.BaseSHA256 || cal.Binding.ReferenceSHA256 != d.artifact.SourceReferenceSHA256 || len(cal.Binding.ModelIDs) != len(rank) {
+	if cal == nil || cal.Schema != "shared-confidence-v2" || cal.Method != "ranking-temperature" || cal.Binding.BaseSHA256 != d.artifact.BaseSHA256 || cal.Binding.ReferenceSHA256 != d.artifact.SourceReferenceSHA256 || len(cal.Binding.ModelIDs) != len(rank) {
+		return nil
+	}
+	tau := cal.Tau
+	if d.rerankReferences != nil {
+		tau = cal.RerankTau
+	}
+	if !(tau >= .001 && tau <= 1000) {
 		return nil
 	}
 	for i, id := range cal.Binding.ModelIDs {
@@ -418,7 +454,7 @@ func (d *Detector) calibrate(rank []float64) []float64 {
 	logits := make([]float64, len(rank))
 	maxVal := math.Inf(-1)
 	for i, s := range rank {
-		logits[i] = s * cal.Tau
+		logits[i] = s * tau
 		if logits[i] > maxVal {
 			maxVal = logits[i]
 		}
@@ -492,7 +528,7 @@ func parseNumbers(raw string) []int {
 	}
 	return best
 }
-func sequenceLike(numbers [][]int) bool {
+func sequenceLike(numbers [][]int, hasRerank bool) bool {
 	autocorr := []float64{}
 	nearby := make([]float64, 0, len(numbers))
 	steps := []float64{}
@@ -516,10 +552,11 @@ func sequenceLike(numbers [][]int) bool {
 				small++
 			}
 		}
-		if variance <= 0 {
-			return false
+		if variance > 0 {
+			autocorr = append(autocorr, lag1/float64(n-1)/variance)
+		} else {
+			autocorr = append(autocorr, 1)
 		}
-		autocorr = append(autocorr, lag1/float64(n-1)/variance)
 		steps = append(steps, small/float64(n-1))
 		closePairs, pairs := 0, 0
 		for lag := 1; lag <= 3; lag++ {
@@ -533,7 +570,11 @@ func sequenceLike(numbers [][]int) bool {
 		nearby = append(nearby, float64(closePairs)/float64(pairs))
 	}
 	// Match upstream: any of the three sequence signals can qualify.
-	return median(autocorr) <= -.23 || median(steps) <= .05 || median(nearby) <= .07
+	nearbyLimit := .07
+	if hasRerank {
+		nearbyLimit = .08
+	}
+	return median(autocorr) <= -.23 || median(steps) <= .05 || median(nearby) <= nearbyLimit
 }
 func canonicalExpected(raw string) string {
 	s := strings.ToLower(strings.TrimSpace(raw))
@@ -584,7 +625,7 @@ func (d *Detector) Analyze(outputs []Output, expectedModel string) (Analysis, er
 		result.Diagnostic = fmt.Sprintf("有效回答 %d/3", result.Used)
 		return result, nil
 	}
-	if !sequenceLike(numbers) {
+	if !sequenceLike(numbers, d.rerankReferences != nil) {
 		result.Diagnostic = "数字序列不像参考库中的语言模型回答"
 		return result, nil
 	}

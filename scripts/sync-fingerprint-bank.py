@@ -17,11 +17,13 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "internal" / "fingerprint" / "data"
 UPSTREAM_REPO = "Ikaleio/dubias"
-UPSTREAM_COMMIT = "289cb52859c35b25c05f058445fcd9d55e27c9de"
-DETECTOR_SHA256 = "37c2117e6c96658a23affeb43fffe65504aef3ee50e29fc33c998e99c2e1fda7"
-BANK_SHA256 = "81de787258dd4419511a5a81094d819f3fa573611e54c07c17fcf2f4d86a2847"
-METADATA_SHA256 = "2099116ae5ed0aa29df12d6c4eb8d26f8b179de6ae2be8a61386f8b63e6e9f86"
+UPSTREAM_COMMIT = "99c77bca4a9e07c9d17b9f3e44fd0c274e3356b7"
+DETECTOR_SHA256 = "a209ffa4f8b88620c884bbb3ae4494308b2a81d95996672f034413cb759ebf0f"
+BANK_SHA256 = "866ae73584299f1a443399d70ca410a9c3590057a14ee642aa1625f0ae15ed89"
+METADATA_SHA256 = "c9ef5dfc8ac30d4140b59b1b1768e3bd0415a73b3cf9c2c8ec2c5a1cee054cc9"
+KERNEL_SHA256 = "de671313926e779dfd4e89fdb67428011b3bcaa88fadec5f4827bd708a507f4e"
 EXPECTED_MODEL_COUNT = 83
+EXPECTED_RESPONSE_COUNT = 3925
 METADATA_FIELDS = ("id", "display_name", "family", "family_name", "response_count")
 
 
@@ -49,6 +51,8 @@ def metadata_from_bank(bank_bytes: bytes, detector_bytes: bytes) -> bytes:
     assert detector["source_reference_sha256"] == bank["reference_sha256"], "different source reference"
     assert len(models) == len(detector["model_ids"]) == EXPECTED_MODEL_COUNT, "model count mismatch"
     assert detector["response_counts"]["n"] == EXPECTED_MODEL_COUNT, "response counts mismatch"
+    assert len(detector["rerank"]) == EXPECTED_MODEL_COUNT, "missing shortlist references"
+    assert sum(m["response_count"] for m in models) == EXPECTED_RESPONSE_COUNT, "reference count mismatch"
     assert all(model["id"] == detector["model_ids"][i] for i, model in enumerate(models)), "model order differs"
     metadata = {
         "schema": bank["schema"],
@@ -89,6 +93,7 @@ def main() -> None:
 
     detector_path = DATA / "shared_detector.bin"
     metadata_path = DATA / "model_metadata.json"
+    verify_digest((DATA / "rerank.wasm").read_bytes(), KERNEL_SHA256, "pinned shortlist kernel")
     if args.write:
         binary = fetch("shared_detector.bin")
         bank = fetch("unified_bank.json")
@@ -107,6 +112,8 @@ def main() -> None:
     assert parsed["built_at"] == header["bank_built_at"]
     assert len(parsed["models"]) == len(header["model_ids"]) == EXPECTED_MODEL_COUNT
     assert [m["id"] for m in parsed["models"]] == header["model_ids"]
+    assert len(header["rerank"]) == EXPECTED_MODEL_COUNT
+    assert sum(m["response_count"] for m in parsed["models"]) == EXPECTED_RESPONSE_COUNT
     print(f"verified {UPSTREAM_REPO}@{UPSTREAM_COMMIT}: {EXPECTED_MODEL_COUNT} models; build {header['bank_built_at']}")
 
 

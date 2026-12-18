@@ -73,7 +73,16 @@ jobs:
             echo "Immutable alpha release already exists; preserving published checksums for $TAG"
           else
             sha256sum "$ARCHIVE" bin/codex-guard-* > dist/SHA256SUMS
-            gh release create "$TAG" "$ARCHIVE" dist/SHA256SUMS --target "$(git rev-parse HEAD)" --title "$TAG" --prerelease --notes "Codex Guard ${VERSION}: use the pinned 83-model fingerprint bank (upstream 289cb528), align sequence checks and scoring prefixes with the upstream scorer, and retain the existing quarantine and recovery policies."
+            # Extract this release's section from the versioned changelog.
+            awk -v version="$(printf '%s' "$VERSION" | sed 's/^0\.1\.0-//')" '
+              /^## / {
+                if (found) exit
+                if ($2 == version) { found = 1; next }
+              }
+              found { print }
+            ' README.md > dist/RELEASE-NOTES.md
+            test -s dist/RELEASE-NOTES.md
+            gh release create "$TAG" "$ARCHIVE" dist/SHA256SUMS --target "$(git rev-parse HEAD)" --title "$TAG" --prerelease --notes-file dist/RELEASE-NOTES.md
           fi
       - name: Pin the just-published verified runtime in source installs
         env:

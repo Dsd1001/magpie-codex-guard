@@ -13,10 +13,20 @@ func TestLoadOfficialArtifact(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(d.Models()) != 83 {
-		t.Fatalf("want 83 models from pinned upstream 2026-12-14, got %d", len(d.Models()))
+		t.Fatalf("want 83 models from pinned upstream 2026-12-17, got %d", len(d.Models()))
 	}
 	if canonicalExpected("codex/gpt-6.1-sol") != "gpt-6-astra" {
 		t.Fatal("merged-model alias broken")
+	}
+	if len(d.rerankReferences) != len(d.Models()) || d.artifact.Calibration == nil || d.artifact.Calibration.RerankTau <= 0 {
+		t.Fatal("pinned detector must enable shortlist reranking and its own calibration")
+	}
+	total := 0
+	for _, model := range d.Models() {
+		total += model.ResponseCount
+	}
+	if total != 3925 {
+		t.Fatalf("want 3,925 enrolled responses, got %d", total)
 	}
 	known := map[string]bool{}
 	for _, m := range d.Models() {
@@ -110,13 +120,13 @@ func TestSequenceShapeMatchesLatestUpstreamORRule(t *testing.T) {
 		largeSteps[i] = 20 + (i%6)*60 // positive autocorrelation; no short steps
 		sorted[i] = i + 1             // positive autocorrelation with many short steps
 	}
-	if !sequenceLike([][]int{alternating, alternating, alternating}) {
+	if !sequenceLike([][]int{alternating, alternating, alternating}, true) {
 		t.Fatal("negative autocorrelation alone must count as model-like")
 	}
-	if !sequenceLike([][]int{largeSteps, largeSteps, largeSteps}) {
+	if !sequenceLike([][]int{largeSteps, largeSteps, largeSteps}, true) {
 		t.Fatal("few short steps alone must count as model-like")
 	}
-	if sequenceLike([][]int{sorted, sorted, sorted}) {
+	if sequenceLike([][]int{sorted, sorted, sorted}, true) {
 		t.Fatal("sorted or near-sequential values must remain non-model")
 	}
 }

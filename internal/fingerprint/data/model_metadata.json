@@ -1,7 +1,7 @@
 {
   "schema": "robust-number-fingerprint-bank",
-  "built_at": "2026-12-14T11:57:33.071Z",
-  "source_reference_sha256": "f478a137ded80f78953c40757cb8c2400291800a847a963b4a86c6548c6f34c4",
+  "built_at": "2026-12-17T10:18:43.421Z",
+  "source_reference_sha256": "7421147ce74aff1bb66d467a75c494634bed3eb3cc51fb021a38c325b86abe0a",
   "models": [
     {
       "id": "claude-haiku-4.5",
@@ -323,7 +323,7 @@
       "display_name": "gpt-6-astra/6.1-sol",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 72
+      "response_count": 216
     },
     {
       "id": "gpt-5.4",
@@ -484,14 +484,14 @@
       "display_name": "gpt-6.2-sol",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 36
+      "response_count": 108
     },
     {
       "id": "gpt-6.2-astra",
       "display_name": "gpt-6.2-astra",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 36
+      "response_count": 108
     },
     {
       "id": "gemini-4-neon",
@@ -575,7 +575,7 @@
       "display_name": "gpt-6.3-astra",
       "family": "gpt",
       "family_name": "GPT",
-      "response_count": 36
+      "response_count": 108
     },
     {
       "id": "deepseek-v4.1-flash-1214",
