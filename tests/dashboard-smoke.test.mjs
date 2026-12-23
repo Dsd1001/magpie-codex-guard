@@ -287,6 +287,27 @@ test('manual fingerprint selects account, saves bank reference, then runs indepe
  }finally{dom.window.close()}
 });
 
+test('account turned off in Magpie is shown as paused and stays testable by hand',async()=>{
+ const {dom,w,state}=fixture();
+ try{
+  await waitFor(()=>w.document.querySelector('#modelSelect option[value="codex/gpt-6.1-sol"]'));
+  const target=(account,extra)=>({account,model:'codex/gpt-6.1-sol',enabled:true,state:'passed',turned_off:true,...extra});
+  state.state.account_targets={a:target('aaa'),b:target('bbb',{state:'quarantined'})};
+  state.state.holds={bbb:{account:'bbb'}};
+  state.account_use_error='无法从 Magpie 读取账号启用状态（HTTP 404）';
+  w.document.querySelector('#refresh').click();
+  await waitFor(()=>w.document.querySelector('#accountRows').textContent.includes('已停用'));
+  const row=user=>[...w.document.querySelectorAll('#accountRows tr')].find(tr=>tr.textContent.includes(user));
+  assert.equal(row('a@example.com').querySelector('.pill').textContent,'已停用');
+  assert.match(row('a@example.com').textContent,/启用后检测/);
+  assert.equal(row('a@example.com').querySelector('button').disabled,false);
+  assert.equal(row('onerror').querySelector('.pill').textContent,'已隔离');
+  assert.match(row('onerror').textContent,/复测，通过才恢复/);
+  assert.equal(w.document.querySelector('#statHealthy').textContent,'0');
+  assert.match(w.document.querySelector('#modelHelp').textContent,/HTTP 404.*仍会检测/);
+ }finally{dom.window.close()}
+});
+
 test('deleted monitored login is archived, never probeable, and excluded from live count',async()=>{
  const {dom,w,state}=fixture();
  try{

@@ -97,6 +97,7 @@ func (s *Service) ManagementHandler(access *GuardAccess, consoles ...*Console) h
 		s.mu.Lock()
 		_, probeErr := s.resolveProbeConfigLocked("", "")
 		gatewayReady := probeErr == nil
+		accountUseError := s.accountUseError
 		s.mu.Unlock()
 		dir, err := MagpieDir()
 		accounts := []CodexAccount{}
@@ -116,7 +117,7 @@ func (s *Service) ManagementHandler(access *GuardAccess, consoles ...*Console) h
 				return probeErr.Error()
 			}
 			return ""
-		}(), "accounts": accounts, "discovery_error": discoveryError, "keys": keys, "prompts": s.PromptCatalog(), "routing_error": func() string {
+		}(), "accounts": accounts, "discovery_error": discoveryError, "account_use_error": accountUseError, "keys": keys, "prompts": s.PromptCatalog(), "routing_error": func() string {
 			if kerr != nil {
 				return kerr.Error()
 			}
@@ -223,6 +224,9 @@ func (s *Service) ManagementHandler(access *GuardAccess, consoles ...*Console) h
 			return
 		}
 		result, err := s.SyncLiveAccountTargets()
+		if err == nil {
+			err = s.syncAccountUse(r.Context())
+		}
 		if err != nil {
 			apiError(w, err, 409)
 			return

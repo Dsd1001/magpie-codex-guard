@@ -74,8 +74,8 @@ function renderSummary(){
  const ids=[...new Set(targets.map(t=>t.account))];
  $('statAccounts').textContent=String(ids.length);
  $('statIsolated').textContent=String(Object.keys(held).length);
- $('statPending').textContent=String(ids.filter(id=>!held[id]&&targets.some(t=>t.account===id&&t.state==='suspect')).length);
- $('statHealthy').textContent=String(ids.filter(id=>!held[id]&&targets.some(t=>t.account===id&&t.state==='passed')).length);
+ $('statPending').textContent=String(ids.filter(id=>!held[id]&&targets.some(t=>t.account===id&&!t.turned_off&&t.state==='suspect')).length);
+ $('statHealthy').textContent=String(ids.filter(id=>!held[id]&&targets.some(t=>t.account===id&&!t.turned_off&&t.state==='passed')).length);
  const active=s.route?.auto_apply;
  $('liveStatus').textContent=current.connection_error?'检测连接需配置':s.route?.pending?'路由同步重试中':s.route?.last_error?'检测或同步异常':s.route?.awaiting_detection?'等待新的有效检测':active?'自动隔离已启用':'仅观察 · 不自动修改路由';
  $('liveStatus').title=current.connection_error||s.route?.last_error||'';
@@ -87,6 +87,7 @@ function renderSelectors(){
  option($('probeKey'),(current.keys||[]).map(k=>[k.id,k.name||'未命名检测 Key']),'选择专用检测 Key');
  const help=$('modelHelp');
  help.textContent=modelsLoading?'正在读取 Codex 与已登记 API 上游的模型…':modelsError?'模型加载失败：'+modelsError+'。请检查 Magpie 的模型配置后点击右上角「刷新」。':models.length?`已读取 Magpie 的 ${models.length} 个检测模型。${current?.gateway_configured?'检测连接已配置。':'可以先添加监测目标；实际检测前还需在「设置与路由」配置独立检测 Gateway Key。'}`:'没有找到可用的检测模型。';
+ if(current?.account_use_error)help.textContent+=current.account_use_error+'，在 Magpie 停用的账号仍会检测。';
  help.classList.toggle('error',Boolean(modelsError));
  $('addAccount').disabled=!models.length;
  $('addAll').disabled=!models.length;
@@ -110,19 +111,21 @@ function renderAccounts(){
   const tr=elem('tr');
   const hold=holds[t.account];
   const missing=t.missing||!accounts().some(a=>a.id===t.account);
+  const off=t.turned_off&&!missing;
   const mail=elem('td','email',email(t.account));
   const model=elem('td','mono',t.model);
   const st=elem('td');
   // Only static markup is injected. Account/user content is always textContent.
-  const label=elem('span',`pill ${(hold?'high':t.state==='suspect'?'low':t.state==='passed'?'ok':'pending')}`,
-   hold?'已隔离':(stateLabels[t.state]?.[0]||t.state));
+  const label=elem('span',`pill ${(hold?'high':off?'pending':t.state==='suspect'?'low':t.state==='passed'?'ok':'pending')}`,
+   hold?'已隔离':off?'已停用':(stateLabels[t.state]?.[0]||t.state));
   st.append(label);
   if(t.state==='connection_error'&&t.reason)st.append(elem('div','hint',t.reason));
   if(missing)st.append(elem('div','hint','账号已删除 · 停止检测 · 隔离留档保留'));
+  if(off)st.append(elem('div','hint',hold?'已在 Magpie 停用 · 暂停检测 · 启用后复测，通过才恢复':'已在 Magpie 停用 · 暂停检测'));
   if(hold&&s.route?.auto_apply&&!s.route?.quarantined?.[t.account]){
    const warning=elem('div','hint','路由尚未确认排除');st.append(warning);
   }
-  const due=elem('td','mono',fmtTime(t.state==='connection_error'?t.next_check_at:(hold?.next_check_at||t.next_check_at)));
+  const due=elem('td','mono',off?'启用后检测':fmtTime(t.state==='connection_error'?t.next_check_at:(hold?.next_check_at||t.next_check_at)));
   const ops=elem('td');
   const bar=elem('div','actions-inline');
   const test=accountButton('手动测试',()=>submitManualTest(t.account,t.model,chosenPrompt()));

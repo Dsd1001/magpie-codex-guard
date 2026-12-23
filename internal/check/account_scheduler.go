@@ -50,7 +50,7 @@ func (s *Service) scheduleOneAccount(now time.Time, _ bool) error {
 		return errors.New("没有可自动判分的客观题")
 	}
 	for _, t := range s.state.AccountTargets {
-		if t == nil || !t.Enabled || !live[t.Account] || modelProvider(t.Model) != "codex" {
+		if t == nil || !t.Enabled || t.TurnedOff || !live[t.Account] || modelProvider(t.Model) != "codex" {
 			continue
 		}
 		hold, held := s.state.Holds[t.Account]
@@ -150,6 +150,10 @@ func (s *Service) StartAccountScheduler() {
 func (s *Service) schedulerTick(now time.Time) {
 	clean := true
 	if _, err := s.SyncLiveAccountTargets(); err != nil {
+		clean = false
+		s.noteSchedulerError(err)
+	}
+	if err := s.syncAccountUse(s.ctx); err != nil {
 		clean = false
 		s.noteSchedulerError(err)
 	}
