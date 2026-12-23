@@ -85,7 +85,7 @@ func TestIncompleteFingerprintThenDefinitiveResult(t *testing.T) {
 					t.Fatalf("one reliable mismatch must immediately isolate and route: %+v %+v", target, s.state.Route)
 				}
 				keys := decodeKeyStates(t, path)
-				if len(keys["production"].Accounts) != 1 || keys["production"].Accounts[0] != "codex/bbb" {
+				if len(keys["production"].Accounts) != 1 || keys["production"].Accounts[0] != "codex/!aaa" {
 					t.Fatalf("isolated account still accessible from production: %+v", keys["production"])
 				}
 			} else if target.State != PhaseHealthy || target.ConsecutiveFails != 0 ||
@@ -194,7 +194,7 @@ func TestGateway401And404ImmediateIsolationDuringFingerprintSample(t *testing.T)
 			if !s.state.Route.Quarantined["aaa"] {
 				t.Fatalf("HTTP %d did not update production route", tc.status)
 			}
-			if keys := decodeKeyStates(t, path); keys["production"].Accounts[0] != "codex/bbb" {
+			if keys := decodeKeyStates(t, path); keys["production"].Accounts[0] != "codex/!aaa" {
 				t.Fatalf("HTTP %d failed to exclude account: %+v", tc.status, keys)
 			}
 		})

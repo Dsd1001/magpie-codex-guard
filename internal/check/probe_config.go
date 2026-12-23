@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 )
@@ -57,37 +56,6 @@ func probeKeyByID(keys []privateGatewayKey, id string) (privateGatewayKey, error
 	return *found, nil
 }
 
-func keyAllowsModel(models []string, model string) bool {
-	if len(models) == 0 {
-		return true
-	}
-	for _, scope := range models {
-		if scope == "*" || scope == model {
-			return true
-		}
-		if matched, _ := path.Match(scope, model); matched {
-			return true
-		}
-	}
-	return false
-}
-
-func keyAllowsAccount(accounts []string, provider, account string) bool {
-	named := false
-	for _, ref := range accounts {
-		p, id, ok := strings.Cut(ref, "/")
-		if !ok || !strings.EqualFold(p, provider) {
-			continue
-		}
-		named = true
-		if strings.EqualFold(id, account) {
-			return true
-		}
-	}
-	// Magpie scopes account picks per provider. An absent provider is unrestricted.
-	return !named
-}
-
 // Caller holds s.mu. The secret exists only in the returned round snapshot;
 // it is never copied to persistent state, a browser response, or an error.
 func (s *Service) resolveProbeConfigLocked(account, model string) (Config, error) {
@@ -111,10 +79,14 @@ func (s *Service) resolveProbeConfigLocked(account, model string) (Config, error
 	if err != nil {
 		return cfg, err
 	}
-	if model != "" && !keyAllowsModel(key.Models, model) {
+	accounts, err := expandAccountGroups(dir, key.Accounts)
+	if err != nil {
+		return cfg, connectionError("专用检测 Key 的账号权限不可用：" + err.Error())
+	}
+	if model != "" && !keyAllowsModel(keyModelScopes(key.Models, accounts), model) {
 		return cfg, connectionError("专用检测 Key 没有检测模型权限：" + model)
 	}
-	if account != "" && !keyAllowsAccount(key.Accounts, modelProvider(model), account) {
+	if account != "" && !keyAllowsAccount(accounts, modelProvider(model), account) {
 		return cfg, connectionError("专用检测 Key 无权检测该账号，请在 Magpie 中开放检测账号权限")
 	}
 	cfg.GatewayKey = key.Secret

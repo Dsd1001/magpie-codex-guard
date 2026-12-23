@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -38,8 +39,8 @@ func TestResetAllStatesPreservesRoutingSettingsAndHistory(t *testing.T) {
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if !decodeKeyStates(t, path)["production"].Off {
-		t.Fatal("setup did not disable the production key")
+	if !slices.Equal(decodeKeyStates(t, path)["production"].Accounts, []string{"codex/!aaa", "codex/!bbb"}) {
+		t.Fatal("setup did not exclude the held accounts")
 	}
 	beforeKeys := decodeKeyStates(t, path)
 	plan, err := s.ApplyRouting(context.Background(), true)

@@ -19,6 +19,18 @@ func clonedScopes(input map[string][]string) map[string][]string {
 	return out
 }
 
+func mergedScopes(a, b map[string][]string) map[string][]string {
+	out := clonedScopes(a)
+	for id, scope := range b {
+		for _, value := range scope {
+			if !containsFold(out[id], value) {
+				out[id] = append(out[id], value)
+			}
+		}
+	}
+	return out
+}
+
 // Read-only diagnostics, not a prerequisite for detection or reconciliation.
 // Inspect the actual production permissions; the last write journal alone is
 // not proof that an account is still excluded after an administrator edit.

@@ -19,29 +19,34 @@ import (
 // RoutingState persists original permissions and a write-ahead journal. No
 // production route is ever modified without explicit opt-in.
 type RoutingState struct {
-	AwaitingDetection      bool                `json:"awaiting_detection,omitempty"`
-	ExpectedCodexCount     int                 `json:"expected_codex_count,omitempty"`
-	ProbeKeyID             string              `json:"probe_key_id,omitempty"`
-	ScheduleEnabled        bool                `json:"schedule_enabled"`
-	AutoSyncAccounts       bool                `json:"auto_sync_accounts,omitempty"`
-	AutoApply              bool                `json:"auto_apply"`
-	Baselines              map[string][]string `json:"baselines,omitempty"`
-	Expected               map[string][]string `json:"expected,omitempty"`
-	BaselineOff            map[string]bool     `json:"baseline_off,omitempty"`
-	ExpectedOff            map[string]bool     `json:"expected_off,omitempty"`
-	PreviousOff            map[string]bool     `json:"previous_off,omitempty"`
-	Previous               map[string][]string `json:"previous,omitempty"`
-	PendingQuarantine      []string            `json:"pending_quarantine,omitempty"`
-	Quarantined            map[string]bool     `json:"quarantined,omitempty"`
-	Pending                bool                `json:"pending"`
-	PendingRestore         bool                `json:"pending_restore,omitempty"`
-	LastError              string              `json:"last_error,omitempty"`
-	LastErrorFromProbe     bool                `json:"last_error_from_probe,omitempty"`
-	LastApplied            time.Time           `json:"last_applied,omitempty"`
-	Audit                  []RoutingAudit      `json:"audit,omitempty"`
-	ModelBaselines         map[string][]string `json:"model_baselines,omitempty"`
-	ModelExpected          map[string][]string `json:"model_expected,omitempty"`
-	ModelPrevious          map[string][]string `json:"model_previous,omitempty"`
+	AwaitingDetection  bool                `json:"awaiting_detection,omitempty"`
+	ExpectedCodexCount int                 `json:"expected_codex_count,omitempty"`
+	ProbeKeyID         string              `json:"probe_key_id,omitempty"`
+	ScheduleEnabled    bool                `json:"schedule_enabled"`
+	AutoSyncAccounts   bool                `json:"auto_sync_accounts,omitempty"`
+	AutoApply          bool                `json:"auto_apply"`
+	Baselines          map[string][]string `json:"baselines,omitempty"`
+	Expected           map[string][]string `json:"expected,omitempty"`
+	BaselineOff        map[string]bool     `json:"baseline_off,omitempty"`
+	ExpectedOff        map[string]bool     `json:"expected_off,omitempty"`
+	PreviousOff        map[string]bool     `json:"previous_off,omitempty"`
+	Previous           map[string][]string `json:"previous,omitempty"`
+	PendingQuarantine  []string            `json:"pending_quarantine,omitempty"`
+	Quarantined        map[string]bool     `json:"quarantined,omitempty"`
+	Pending            bool                `json:"pending"`
+	PendingRestore     bool                `json:"pending_restore,omitempty"`
+	LastError          string              `json:"last_error,omitempty"`
+	LastErrorFromProbe bool                `json:"last_error_from_probe,omitempty"`
+	LastApplied        time.Time           `json:"last_applied,omitempty"`
+	Audit              []RoutingAudit      `json:"audit,omitempty"`
+	ModelBaselines     map[string][]string `json:"model_baselines,omitempty"`
+	ModelExpected      map[string][]string `json:"model_expected,omitempty"`
+	ModelPrevious      map[string][]string `json:"model_previous,omitempty"`
+	// Exclusions are the accounts Guard itself keeps out of each key.
+	// ExclusionScopes marks a state written since Guard works this way.
+	Exclusions             map[string][]string `json:"exclusions,omitempty"`
+	ExclusionScopes        bool                `json:"exclusion_scopes,omitempty"`
+	LegacyRosters          map[string]bool     `json:"legacy_rosters,omitempty"`
 	GroupOffBaselines      map[string][]string `json:"group_off_baselines,omitempty"`
 	GroupOffExpected       map[string][]string `json:"group_off_expected,omitempty"`
 	GroupOffMembers        map[string][]string `json:"group_off_members,omitempty"`
@@ -80,6 +85,7 @@ type privateGatewayKey struct {
 	Accounts []string `json:"accounts"`
 	Models   []string `json:"models"`
 	Off      bool     `json:"off"`
+	Group    string   `json:"group"`
 }
 
 // GatewayKeyLabel holds ONLY public identifiers and display names.
@@ -181,30 +187,20 @@ func liveCodexHolds(state State, codex []CodexAccount) []string {
 
 // A saved before/after image is only a transaction journal, never an approval
 // gate. The live non-Codex account picks and administrator OFF setting win.
-func makeRoutingPreview(state State, keys []privateGatewayKey, codex []CodexAccount) (RoutingPreview, map[string][]string, map[string]bool, error) {
-	source := make([]GatewayKeyScope, 0, len(keys))
-	baselines, offBaselines := map[string][]string{}, map[string]bool{}
+func makeRoutingPreview(state State, keys []privateGatewayKey, codex []CodexAccount) (RoutingPreview, map[string]bool, error) {
+	offBaselines := map[string]bool{}
 	for _, k := range keys {
-		off := administratorKeyOff(state.Route, k)
-		source = append(source, GatewayKeyScope{ID: k.ID, Accounts: slices.Clone(k.Accounts), Off: off})
-		baselines[k.ID] = slices.Clone(k.Accounts)
-		offBaselines[k.ID] = off
+		offBaselines[k.ID] = administratorKeyOff(state.Route, k)
 	}
 	excluded, err := routingExcluded(state, codex)
 	if err != nil {
-		return RoutingPreview{}, nil, nil, err
+		return RoutingPreview{}, nil, err
 	}
-	plan, err := PlanCodexQuarantine(source, state.Route.ProbeKeyID, routingKnownIDs(codex), excluded)
+	known := routingKnownIDs(codex)
+	sort.Strings(known)
+	plan, err := planKeyScopes(state, keys, known, excluded)
 	if err != nil {
-		return RoutingPreview{}, nil, nil, err
-	}
-	if err := attachAPIModelScopes(state, keys, plan); err != nil {
-		return RoutingPreview{}, nil, nil, err
-	}
-	for i, k := range keys {
-		plan[i].Before = slices.Clone(k.Accounts)
-		plan[i].OffBefore = k.Off
-		plan[i].Changed = !slices.Equal(k.Accounts, plan[i].After) || !slices.Equal(k.Models, plan[i].ModelsAfter) || k.Off != plan[i].OffAfter
+		return RoutingPreview{}, nil, err
 	}
 	mode := "observe_only"
 	if state.Route.AutoApply {
@@ -212,7 +208,7 @@ func makeRoutingPreview(state State, keys []privateGatewayKey, codex []CodexAcco
 	}
 	return RoutingPreview{Mode: mode, Pending: state.Route.Pending, LastError: state.Route.LastError,
 		ProbeKeyID: state.Route.ProbeKeyID, AccountCount: len(routingKnownIDs(codex)),
-		Quarantined: liveCodexHolds(state, codex), Excluded: excluded, Keys: plan}, baselines, offBaselines, nil
+		Quarantined: liveCodexHolds(state, codex), Excluded: excluded, Keys: plan}, offBaselines, nil
 }
 
 func readRouterInputs(dir string) ([]CodexAccount, []map[string]json.RawMessage, []privateGatewayKey, error) {
@@ -242,7 +238,7 @@ func (s *Service) RoutingPreview() (RoutingPreview, error) {
 	defer s.mu.Unlock()
 	state := s.state
 	state.Route = routingStateAfterInterruptedWrite(state.Route)
-	preview, _, _, err := makeRoutingPreview(state, keys, codex)
+	preview, _, err := makeRoutingPreview(state, keys, codex)
 	return preview, err
 }
 
@@ -307,6 +303,9 @@ func (s *Service) applyAutomaticRouting(ctx context.Context) (RoutingPreview, er
 }
 
 func (s *Service) applyRouting(ctx context.Context, automatic bool) (RoutingPreview, error) {
+	if err := s.checkMagpieVersion(ctx); err != nil {
+		return RoutingPreview{}, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// Recheck cancellation/settings after acquiring the lock. A scheduler
@@ -349,7 +348,7 @@ func (s *Service) applyRouting(ctx context.Context, automatic bool) (RoutingPrev
 	previous := s.state.Route
 	planning := s.state
 	planning.Route = routingStateAfterInterruptedWrite(previous)
-	preview, _, offBaselines, err := makeRoutingPreview(planning, keys, codex)
+	preview, offBaselines, err := makeRoutingPreview(planning, keys, codex)
 	if err != nil {
 		return RoutingPreview{}, err
 	}
@@ -363,17 +362,28 @@ func (s *Service) applyRouting(ctx context.Context, automatic bool) (RoutingPrev
 	route.Expected = map[string][]string{}
 	route.BaselineOff, route.ExpectedOff = offBaselines, map[string]bool{}
 	route.ModelBaselines, route.ModelExpected = map[string][]string{}, map[string][]string{}
+	exclusions := map[string][]string{}
+	route.LegacyRosters = map[string]bool{}
+	route.ExclusionScopes = true
 	keysChanged := false
 	for i, plan := range preview.Keys {
 		route.Expected[plan.KeyID] = slices.Clone(plan.After)
 		route.ExpectedOff[plan.KeyID] = plan.OffAfter
 		route.ModelBaselines[plan.KeyID] = slices.Clone(plan.ModelsBaseline)
 		route.ModelExpected[plan.KeyID] = slices.Clone(plan.ModelsAfter)
+		if len(plan.Excluded) > 0 {
+			exclusions[plan.KeyID] = slices.Clone(plan.Excluded)
+		}
+		if plan.LegacyRoster {
+			route.LegacyRosters[plan.KeyID] = true
+		}
 		if !plan.Changed {
 			continue
 		}
 		keysChanged = true
-		if !slices.Equal(keys[i].Accounts, plan.After) {
+		if len(plan.After) == 0 {
+			delete(rawKeys[i], "accounts")
+		} else if !slices.Equal(keys[i].Accounts, plan.After) {
 			rawKeys[i]["accounts"], err = json.Marshal(plan.After)
 			if err != nil {
 				return RoutingPreview{}, err
@@ -392,6 +402,9 @@ func (s *Service) applyRouting(ctx context.Context, automatic bool) (RoutingPrev
 	changed := keysChanged || groups.changed
 	if changed {
 		route.Pending = true
+		// Until the write is confirmed, own both the old and new exclusions:
+		// an interrupted release must not look like an administrator's choice.
+		route.Exclusions = mergedScopes(planning.Route.Exclusions, exclusions)
 		route.PendingRestore = false
 		route.Previous, route.PreviousOff, route.ModelPrevious = map[string][]string{}, map[string]bool{}, map[string][]string{}
 		for _, k := range keys {
@@ -442,6 +455,7 @@ func (s *Service) applyRouting(ctx context.Context, automatic bool) (RoutingPrev
 	}
 	pendingRoute := s.state.Route
 	clearRoutingJournal(&route)
+	route.Exclusions = exclusions
 	route.GroupOffBaselines, route.GroupOffExpected, route.GroupOffMembers = clonedScopes(groups.baselines), clonedScopes(groups.expected), clonedScopes(groups.members)
 	route.Quarantined = quarantineSet(preview.Quarantined)
 	route.AwaitingDetection = false

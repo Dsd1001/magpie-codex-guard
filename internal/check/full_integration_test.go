@@ -148,7 +148,7 @@ func TestObjectiveFingerprintIsolationAndRecoveryIntegration(t *testing.T) {
 			}
 		}
 	}
-	assertKeyScopes([]string{"codex/bbb"})
+	assertKeyScopes([]string{"codex/!aaa"})
 	if !s.state.Route.Quarantined["aaa"] {
 		t.Fatal("production routing did not record applied quarantine")
 	}
@@ -174,7 +174,7 @@ func TestObjectiveFingerprintIsolationAndRecoveryIntegration(t *testing.T) {
 	if _, exists := s.state.Holds["aaa"]; exists {
 		t.Fatal("two good objective answers did not release hold")
 	}
-	assertKeyScopes([]string{"codex/aaa", "codex/bbb"})
+	assertKeyScopes([]string{})
 	if s.state.Route.Quarantined["aaa"] {
 		t.Fatal("production routing not restored")
 	}

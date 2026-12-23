@@ -21,7 +21,7 @@ func TestEnablingRoutingBeforeFirstDetectionKeepsKeysOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := decodeKeyStates(t, path)["production"]
-	if key.Off || !slices.Equal(key.Accounts, []string{"codex/aaa", "codex/bbb"}) {
+	if key.Off || len(key.Accounts) != 0 {
 		t.Fatalf("undetected accounts were blocked: off=%v accounts=%v", key.Off, key.Accounts)
 	}
 }
@@ -37,14 +37,14 @@ func TestAddingModelKeepsAccountsRoutedUntilQuarantined(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := decodeKeyStates(t, path)["production"]
-	if key.Off || !slices.Equal(key.Accounts, []string{"codex/aaa", "codex/bbb"}) {
+	if key.Off || len(key.Accounts) != 0 {
 		t.Fatalf("new model blocked accounts: off=%v accounts=%v", key.Off, key.Accounts)
 	}
 	s.applyDetectionVerdictLocked(s.state.AccountTargets[accountTargetID("aaa", second)], "failed", FingerprintPromptID, time.Now())
 	if _, err := s.applyAutomaticRouting(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/bbb"}) {
+	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/!aaa"}) {
 		t.Fatal("quarantine did not exclude the account", got)
 	}
 }

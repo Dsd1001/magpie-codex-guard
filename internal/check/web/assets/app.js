@@ -456,7 +456,7 @@ $('previewRoute').onclick=()=>action(async()=>{
  const parts=[`路由模式：${plan.mode}`,`隔离账号数：${plan.quarantined?.length||0}`,`从生产路由排除账号数：${plan.excluded?.length||0}`];
  for(const p of plan.keys||[]){
   const note=p.is_probe?'（检测专用）':p.off_after?' · 暂时停用':p.off_before&&!p.off_after?' · 恢复启用':'';
-  parts.push(`${keyNames.get(p.key_id)||'Gateway Key'}：白名单 ${p.before?.length||0} → ${p.after?.length||0} 条${note}`);
+  parts.push(`${keyNames.get(p.key_id)||'Gateway Key'}：排除隔离账号 ${p.is_probe?0:p.excluded?.length||0} 个${note}${p.legacy_roster?' · 账号限制由旧版插件写入，如需恢复其他供应商，请在 Magpie 的 Gateway 页面改回原来的设置':''}`);
  }
  $('routePreview').textContent=parts.join('\n');
  $('routePreview').hidden=false;

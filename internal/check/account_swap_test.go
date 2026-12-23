@@ -75,8 +75,8 @@ func TestAutoDiscoveryNewAccountsServeUnlessQuarantined(t *testing.T) {
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/aaa", "codex/bbb", "codex/" + newID}) {
-		t.Fatal("pending login must serve and deleted login must not", got)
+	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/" + newID, "codex/" + departedID, "codex/!" + departedID}) {
+		t.Fatal("pending login must serve and the held, deleted login must not", got)
 	}
 	s.mu.Lock()
 	s.applyDetectionVerdictLocked(target, "failed", FingerprintPromptID, time.Now())
@@ -88,7 +88,7 @@ func TestAutoDiscoveryNewAccountsServeUnlessQuarantined(t *testing.T) {
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/aaa", "codex/bbb"}) {
+	if got := decodeKeyStates(t, path)["production"].Accounts; keyAllowsAccount(got, "codex", newID) {
 		t.Fatal("quarantined new login still routed", got)
 	}
 	if _, ok := s.state.Holds[departedID]; !ok {
@@ -132,7 +132,7 @@ func TestDeletedLoginLeavesQueueAndCannotReturnFromOldWhitelist(t *testing.T) {
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if slices.Contains(decodeKeyStates(t, path)["production"].Accounts, "codex/"+departedID) {
+	if keyAllowsAccount(decodeKeyStates(t, path)["production"].Accounts, "codex", departedID) {
 		t.Fatal("re-added held login was silently released")
 	}
 }
@@ -154,8 +154,8 @@ func TestEmptyRosterAndOrphanHistoryDoNotStopRouting(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys := decodeKeyStates(t, path)
-	if len(keys["production"].Accounts) != 0 || !keys["production"].Off || keys["probe"].Off {
-		t.Fatal("empty roster did not fail closed without blocking the probe")
+	if len(keys["production"].Accounts) != 0 || keys["production"].Off || keys["probe"].Off {
+		t.Fatal("empty roster changed a key that other providers still use")
 	}
 }
 

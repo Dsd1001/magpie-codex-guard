@@ -279,7 +279,7 @@ func TestResetAndRestartDoNotImplicitlyRestoreProductionRouting(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := decodeKeyStates(t, path)["production"]
-	if key.Off || !slices.Equal(key.Accounts, []string{"codex/aaa", "codex/bbb"}) {
+	if key.Off || len(key.Accounts) != 0 {
 		t.Fatalf("manual sync excluded accounts without a hold: off=%v accounts=%v", key.Off, key.Accounts)
 	}
 }

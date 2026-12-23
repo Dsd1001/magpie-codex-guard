@@ -26,24 +26,23 @@ func main() {
 	cloudflared := flag.String("cloudflared", "", "official cloudflared binary")
 	owned := flag.Bool("owned", false, "stop when parent stdin closes")
 	flag.Parse()
-	if err := run(*data, *gate, *listen, *cloudflared, *owned); err != nil {
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer cancel()
+	if *owned {
+		go func() { io.Copy(io.Discard, os.Stdin); cancel() }()
+	}
+	if err := run(ctx, os.Stdout, *data, *gate, *listen, *cloudflared); err != nil && ctx.Err() == nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
-func run(data, gate, listen, binary string, owned bool) error {
+
+// run writes one JSON line for each backend the parent should use: its own, or
+// first the one that already runs.
+func run(ctx context.Context, out io.Writer, data, gate, listen, binary string) error {
 	if err := os.MkdirAll(data, 0700); err != nil {
 		return err
 	}
-	lock := flock.New(filepath.Join(data, "service.lock"))
-	ok, err := lock.TryLock()
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return errors.New("检测后台已经运行，拒绝重复管理同一账号目录")
-	}
-	defer lock.Unlock()
 	host, _, err := net.SplitHostPort(listen)
 	if err != nil {
 		return err
@@ -56,6 +55,12 @@ func run(data, gate, listen, binary string, owned bool) error {
 	if err != nil {
 		return err
 	}
+	announce := func(e endpoint) error { return json.NewEncoder(out).Encode(e) }
+	lock := flock.New(filepath.Join(data, "service.lock"))
+	if err := waitForLock(ctx, lock, data, announce); err != nil {
+		return err
+	}
+	defer lock.Unlock()
 	service, err := check.New(data, abs)
 	if err != nil {
 		return err
@@ -75,31 +80,24 @@ func run(data, gate, listen, binary string, owned bool) error {
 		Handler:           service.ManagementHandler(access, console),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second,
 	}
-	// One-time control token travels only over the plugin child stdout pipe.
-	if err := json.NewEncoder(os.Stdout).Encode(map[string]string{
-		"url": origin + "/open/" + access.Ticket(), "origin": origin, "control": token,
-	}); err != nil {
+	done := make(chan error, 1)
+	go func() { done <- httpserver.Serve(ln) }()
+	if err := publishEndpoint(data, endpoint{Origin: origin, Control: token}); err != nil {
+		return err
+	}
+	defer os.Remove(endpointPath(data))
+	if err := announce(endpoint{URL: origin + "/open/" + access.Ticket(), Origin: origin, Control: token}); err != nil {
 		return err
 	}
 	service.StartAccountScheduler()
-	done := make(chan error, 1)
-	go func() { done <- httpserver.Serve(ln) }()
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGTERM, os.Interrupt)
-	defer signal.Stop(stop)
-	closed := make(chan struct{})
-	if owned {
-		go func() { io.Copy(io.Discard, os.Stdin); close(closed) }()
-	}
 	select {
 	case err = <-done:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			return err
 		}
-	case <-stop:
-	case <-closed:
+	case <-ctx.Done():
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	stop, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	return httpserver.Shutdown(ctx)
+	return httpserver.Shutdown(stop)
 }

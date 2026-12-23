@@ -118,6 +118,8 @@ type Service struct {
 	health             string
 	fingerprint        FingerprintRunner
 	scheduleWake       chan struct{}
+
+	magpieVersionChecked time.Time
 }
 
 func Secret() string {

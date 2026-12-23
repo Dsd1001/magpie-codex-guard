@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -133,21 +132,6 @@ func matchesAccountModel(a CodexAccount, model string) bool {
 	return accountProvider(a) == modelProvider(model)
 }
 
-func apiProviderNames(dir string) ([]string, error) {
-	d, err := readProviderDocument(dir)
-	if err != nil {
-		return nil, err
-	}
-	out := []string{"codex"}
-	for _, p := range d.Providers {
-		if providerIDPattern.MatchString(p.ID) && !slices.Contains(out, p.ID) {
-			out = append(out, p.ID)
-		}
-	}
-	sort.Strings(out)
-	return out, nil
-}
-
 func enrolledAPIModels() []Model {
 	dir, err := MagpieDir()
 	if err != nil {
@@ -186,27 +170,6 @@ func isEnrolledAPIModel(id string) bool {
 		}
 	}
 	return false
-}
-
-// nonCodexModelScopes returns the existing explicit non-Codex models. It is
-// safe to keep a Gateway Key enabled with this scope when no Codex account is
-// eligible. Never expand groups or a wildcard model list: those may route to
-// the quarantined Codex provider through an alias.
-func nonCodexModelScopes(models, providers []string) ([]string, bool) {
-	if len(models) == 0 {
-		return nil, false
-	}
-	out := make([]string, 0, len(models))
-	for _, pattern := range models {
-		provider, name, ok := strings.Cut(pattern, "/")
-		if !ok || name == "" || strings.ContainsAny(name, "/\\") || provider == "group" || !slices.Contains(providers, provider) {
-			return nil, false
-		}
-		if provider != "codex" {
-			out = append(out, pattern)
-		}
-	}
-	return out, len(out) > 0
 }
 
 // administratorKeyOff distinguishes an unchanged Guard-owned emergency OFF
@@ -254,57 +217,15 @@ func modelScopesMayUseCodex(models []string) bool {
 		return true
 	}
 	for _, scope := range models {
+		if scope == "-" { // MCP servers only
+			continue
+		}
+		_, isRegexp := modelRegexp(scope)
 		provider, _, ok := strings.Cut(scope, "/")
-		// Aliases and provider globs cannot be proven non-Codex here. Keep
-		// their existing conservative all-isolated handling.
-		if !ok || provider == "group" || provider == "codex" || strings.ContainsAny(provider, "*?[") {
+		// Aliases, patterns and provider globs cannot be proven non-Codex.
+		if isRegexp || !ok || strings.EqualFold(provider, "group") || strings.EqualFold(provider, "codex") || strings.ContainsAny(provider, "*?[") {
 			return true
 		}
 	}
 	return false
-}
-
-// Kept under the historical helper name, but now ONLY Codex is managed.
-// Legacy API-provider Holds cannot restrict other provider model permissions.
-func attachAPIModelScopes(state State, keys []privateGatewayKey, plan []PlannedKeyScope) error {
-	var providers []string
-	for i, k := range keys {
-		base := modelBaselineForKey(state.Route, k)
-		plan[i].ModelsBaseline = slices.Clone(base)
-		plan[i].ModelsBefore = slices.Clone(k.Models)
-		plan[i].ModelsAfter = slices.Clone(k.Models)
-		adminOff := administratorKeyOff(state.Route, k)
-		if plan[i].IsProbe || adminOff || !modelScopesMayUseCodex(base) {
-			plan[i].After = slices.Clone(k.Accounts)
-			plan[i].OffAfter = k.Off
-			plan[i].CodexBlocked = false
-			if plan[i].IsProbe {
-				plan[i].ModelsBaseline = slices.Clone(k.Models)
-			}
-			plan[i].Changed = false
-			continue
-		}
-		plan[i].ModelsAfter = slices.Clone(base)
-		if plan[i].CodexBlocked {
-			if providers == nil {
-				dir, err := MagpieDir()
-				if err == nil {
-					providers, err = apiProviderNames(dir)
-				}
-				if err != nil {
-					providers = []string{}
-				}
-			}
-			if withoutCodex, safe := nonCodexModelScopes(base, providers); safe {
-				plan[i].ModelsAfter = withoutCodex
-				plan[i].OffAfter = false
-			} else {
-				// Preserve the existing fail-closed fallback for aliases or
-				// scopes that cannot safely retain an independent provider.
-				plan[i].OffAfter = true
-			}
-		}
-		plan[i].Changed = !slices.Equal(k.Accounts, plan[i].After) || !slices.Equal(k.Models, plan[i].ModelsAfter) || k.Off != plan[i].OffAfter
-	}
-	return nil
 }

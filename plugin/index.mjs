@@ -7,7 +7,11 @@ import { resolveCloudflared } from './cloudflared-runtime.mjs';
 import { waitForConsole } from './console-readiness.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
-let started, child;
+let started, child, backend;
+// Magpie gives a plugin 20 seconds to configure itself. The first start may
+// still be downloading the backend then, so it goes on in the background.
+const CONFIG_WAIT = 10_000;
+
 function start(options = {}) {
   if (started) return started;
   started = (async () => {
@@ -22,13 +26,15 @@ function start(options = {}) {
       child.stdin.on('error',()=>{});
       let output='';
       const timer = setTimeout(()=>{child.kill();reject(new Error('Codex Guard 后台启动超时'));},15000);
+      // One line for each backend to use. With a second Magpie process open the
+      // first line is that one's backend; a later line means this one took over.
       child.stdout.on('data',bytes => {
         output += bytes.toString('utf8');
-        const index = output.indexOf('\n');
-        if (index < 0) return;
-        clearTimeout(timer);
-        try { resolve(JSON.parse(output.slice(0,index))); }
-        catch { child.kill(); reject(new Error('Codex Guard 后台启动信息无效')); }
+        for (let index; (index = output.indexOf('\n')) >= 0; output = output.slice(index+1)) {
+          clearTimeout(timer);
+          try { backend = JSON.parse(output.slice(0,index)); resolve(); }
+          catch { child.kill(); reject(new Error('Codex Guard 后台启动信息无效')); }
+        }
       });
       child.stderr.on('data',()=>{}); // Never log raw API or auth payloads.
       child.once('error',error => {clearTimeout(timer);started=undefined;reject(error);});
@@ -50,7 +56,8 @@ export default {
     auth:{
       provider:'magpie-codex-guard',
     methods: [true,false].map(remote=>({ type: 'oauth', label: remote?'打开临时远程控制台（Cloudflare）':'打开本机 Codex Guard 控制台', async authorize() {
-      const v = await start(options);
+      await start(options);
+      const v = backend;
       const binary=remote?await resolveCloudflared(options,options.dataDir || path.join(os.homedir(), '.config', 'magpie-codex-guard')):undefined;
       const r=await fetch(v.origin+'/api/console',{method:'POST',headers:{authorization:'Bearer '+v.control,'content-type':'application/json'},body:JSON.stringify({remote,binary})});
       if(!r.ok)throw Error(await r.text());const {url}=await r.json();
@@ -68,9 +75,11 @@ export default {
       async loader(){await start(options);return {};}
     },
     async config(cfg){
-      await start(options);
       cfg.provider??={};
       cfg.provider['magpie-codex-guard']={name:'Codex Guard',models:{}};
+      let timer;
+      const wait = new Promise(resolve=>{timer=setTimeout(resolve,CONFIG_WAIT)});
+      try { await Promise.race([start(options),wait]); } finally { clearTimeout(timer); }
     }
   })
 };

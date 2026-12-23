@@ -62,10 +62,7 @@ func TestManualAccountPicksConvergeWithoutApproval(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := decodeKeyStates(t, path)["production"]
-		want := []string{"codex/bbb"}
-		if slices.Contains(scope, "claude/keep") {
-			want = append([]string{"claude/keep"}, want...)
-		}
+		want := append(slices.Clone(scope), "codex/!aaa")
 		if got.Off || !slices.Equal(got.Accounts, want) {
 			t.Fatalf("incorrect synced accounts %v", got.Accounts)
 		}
@@ -77,7 +74,7 @@ func TestManualAccountPicksConvergeWithoutApproval(t *testing.T) {
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"claude/keep", "codex/aaa", "codex/bbb"}) {
+	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"claude/keep"}) {
 		t.Fatal(got)
 	}
 }
@@ -132,7 +129,7 @@ func TestInterruptedAccountJournalReplansLatestState(t *testing.T) {
 	if err != nil || action != "reconciled" || s.state.Route.Pending {
 		t.Fatalf("journal stuck: %s %v", action, err)
 	}
-	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"claude/admin-added", "codex/bbb"}) {
+	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/aaa", "claude/admin-added", "codex/!aaa"}) {
 		t.Fatal(got)
 	}
 }
