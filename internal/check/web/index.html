@@ -39,7 +39,7 @@
       <div class="actions-inline">
         <button id="syncAccountRoster" class="subtle">同步 Magpie 账号</button>
       </div>
-      <p class="hint">新增 Codex 账号自动继承已启用的检测模型，待检测期间照常参与生产路由，只有检测判定隔离才会移出；删除账号后停止检测并在下次同步时从生产路由移除。</p>
+      <p class="hint">新增 Codex 账号自动继承已启用的检测模型，待检测期间照常参与生产路由，只有检测判定隔离才会移出；从 Magpie 删除账号后停止检测，隔离记录保留。</p>
       <div class="actions-inline">
         <button id="resetAllAccountStates" class="danger" type="button">重置全部账号隔离／检测状态</button>
         <span class="hint">立即取消旧检测并丢弃未完成结果，只清空当前检测和隔离状态；保留历史、配置和生产 Key 当前权限。后续按新的有效检测结果同步路由。</span>
@@ -105,8 +105,8 @@
           <button id="saveRoute" class="primary">保存路由策略</button>
           <div class="actions-inline"><button id="previewRoute" class="subtle">预览路由</button><button id="syncRoute" class="subtle">按当前检测状态同步路由</button></div>
           <pre id="routePreview" class="route-preview" hidden></pre>
-          <p class="hint">手动修改 Codex 账号勾选不会暂停插件，下次同步会按检测状态重新勾选。只管理启用且允许 Codex 模型的生产 Key，不改变其他 Provider 配置。</p>
-          <p class="hint">全部 Codex 账号不可用时，保留符合路由条件的其他上游；检测 Key 始终独立。无法安全保留其他上游时沿用保守拒绝策略，不会用空白名单放行隔离账号。</p>
+          <p class="hint">插件只在生产 Key 中排除被隔离的账号，恢复后撤销；不改动你的账号勾选、排除项和其他 Provider 配置。只管理启用且允许 Codex 模型的生产 Key。</p>
+          <p class="hint">全部 Codex 账号不可用时，保留符合路由条件的其他上游；检测 Key 始终独立。此时生产 Key 只是暂时用不了 Codex，不会被停用。</p>
         </div>
       </div>
       <div class="card form-card" id="timingPolicyCard">

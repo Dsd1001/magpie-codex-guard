@@ -1,20 +1,20 @@
 :root{
  color-scheme:dark;
  --bg:#0e1014;--surface:#171a20;--surface2:#1d2128;--stroke:#303641;
- --text:#ebedf1;--muted:#9da4af;--accent:#7aaeff;--accentbg:#17304e;
+ --text:#ebedf1;--muted:#9da4af;--accent:#7aaeff;--on-accent:#101a28;--accentbg:#17304e;
  --danger:#ee8585;--dangerbg:#392025;--success:#8bd7b0;--warning:#f3c78a;
  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 @media(prefers-color-scheme:light){:root{
  color-scheme:light;--bg:#f6f7f9;--surface:#fff;--surface2:#f4f6f9;--stroke:#dce1e8;
- --text:#192130;--muted:#667382;--accent:#246eb0;--accentbg:#eaf3ff;
+ --text:#192130;--muted:#667382;--accent:#246eb0;--on-accent:#fff;--accentbg:#eaf3ff;
  --danger:#aa394a;--dangerbg:#fae9ea;--success:#117752;--warning:#966000;
 }}
 *{box-sizing:border-box}body{background:var(--bg);color:var(--text);margin:0;font-size:14px}
 button,input,textarea,select{font:inherit;color:inherit}
 button{border:1px solid var(--stroke);background:var(--surface2);border-radius:9px;padding:9px 14px;cursor:pointer;white-space:nowrap}
 button:hover{filter:brightness(1.14)}button:disabled{opacity:.4;cursor:not-allowed}
-button.primary{background:var(--accent);border-color:var(--accent);color:#101a28;font-weight:650}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:650}
 button.danger{color:var(--danger);background:var(--dangerbg);border-color:transparent}
 button.subtle{background:transparent}button.small{font-size:12px;padding:5px 9px}
 .shell{max-width:1260px;margin:auto;padding:0 24px}
@@ -58,7 +58,7 @@ th,td{padding:15px 18px;border-bottom:1px solid var(--stroke)}tbody tr:last-chil
 .notice{margin:12px 0;padding:12px 16px;border-radius:9px;color:var(--text);background:var(--accentbg);line-height:1.5}
 .notice.error{background:var(--dangerbg);color:var(--danger)}
 .hint{color:var(--muted);font-size:12px;line-height:1.6}
-.model-help{margin:-6px 0 16px}.hint.error{color:var(--danger)}
+.model-help{margin:12px 0 16px}.hint.error{color:var(--danger)}
 .two-columns{display:grid;grid-template-columns:1fr 1fr;gap:15px}
 .route-preview{white-space:pre-wrap;word-break:break-word;border:1px solid var(--stroke);border-radius:8px;padding:13px;font-size:12px;background:var(--surface2);width:100%;max-height:300px;overflow:auto}
 .small-card{padding:18px 22px}.small-card h2{font-size:14px;margin:0}.small-card p{color:var(--muted);line-height:1.7;margin-bottom:0}
