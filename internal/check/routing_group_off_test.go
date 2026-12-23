@@ -91,7 +91,7 @@ func TestAutoRoutingGroupsFullQuarantineAndRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys := decodeKeyStates(t, keyPath)
-	if keys["production"].Off || !slices.Equal(keys["production"].Models, []string{"cybersol/*"}) || keys["probe"].Off {
+	if keys["production"].Off || !slices.Equal(keys["production"].Models, []string{"codex/*", "cybersol/*"}) || keys["probe"].Off {
 		t.Fatalf("all-isolated permission fallback failed: %+v", keys)
 	}
 	off := testOffMap(t, path)
@@ -141,7 +141,7 @@ func TestAutoRoutingGroupsFullQuarantineAndRecovery(t *testing.T) {
 	}
 	keys = decodeKeyStates(t, keyPath)
 	if keys["production"].Off || !slices.Contains(keys["production"].Models, "codex/*") ||
-		!slices.Equal(keys["production"].Accounts, []string{"codex/bbb"}) ||
+		!slices.Equal(keys["production"].Accounts, []string{"codex/!aaa"}) ||
 		len(s.state.Route.GroupOffExpected) != 0 {
 		t.Fatal("healthy account not restored or group Off tracking not cleared")
 	}
@@ -154,7 +154,7 @@ func TestAutoRoutingGroupsFullQuarantineAndRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys = decodeKeyStates(t, keyPath)
-	if keys["production"].Off || slices.Contains(keys["production"].Models, "codex/*") ||
+	if keys["production"].Off || !slices.Equal(keys["production"].Accounts, []string{"codex/!aaa", "codex/!bbb"}) ||
 		len(s.state.Route.GroupOffExpected) == 0 || len(s.state.Holds) > 0 {
 		t.Fatal("reset modified temporary routing permissions or lost ownership")
 	}
@@ -182,7 +182,7 @@ func TestAutoRoutingGroupsKeepAdministratorOffEditsWithoutApproval(t *testing.T)
 	if string(before) != string(after) {
 		t.Fatal("external routing group edit was overwritten")
 	}
-	if !slices.Equal(decodeKeyStates(t, keyPath)["production"].Models, []string{"cybersol/*"}) {
+	if !slices.Equal(decodeKeyStates(t, keyPath)["production"].Accounts, []string{"codex/!aaa", "codex/!bbb"}) {
 		t.Fatal("external group drift widened production key")
 	}
 }
@@ -297,7 +297,7 @@ func TestManualGroupIsSkippedWithoutExposingIsolatedCodex(t *testing.T) {
 	if got := testOffMap(t, path)["auto-gpt-6-1-sol"]; len(got) != 0 {
 		t.Fatalf("manual group Off was incorrectly modified: %v", got)
 	}
-	if key := decodeKeyStates(t, keyPath)["production"]; key.Off || !slices.Equal(key.Models, []string{"cybersol/*"}) {
+	if key := decodeKeyStates(t, keyPath)["production"]; key.Off || !slices.Equal(key.Accounts, []string{"codex/!aaa", "codex/!bbb"}) {
 		t.Fatalf("full isolation failed closed on manual group: %+v", key)
 	}
 }
@@ -319,8 +319,8 @@ func TestArbitraryMixedProviderGroupAndEmptyRosterPreserveFallback(t *testing.T)
 		t.Fatal(err)
 	}
 	got := decodeKeyStates(t, keyPath)["production"]
-	if got.Off || !slices.Equal(got.Models, []string{"provider-b/*", "provider-c/*"}) {
-		t.Fatal("hard-coded provider/model fallback", got.Models)
+	if got.Off || !slices.Equal(got.Models, []string{"codex/*", "provider-b/*", "provider-c/*"}) {
+		t.Fatal("quarantine changed the model list", got.Models)
 	}
 	if off := testOffMap(t, path)["custom-routing-name"]; !slices.Equal(off, []string{"provider-c/another-model", "codex/model-x"}) {
 		t.Fatal("arbitrary mixed group not isolated", off)

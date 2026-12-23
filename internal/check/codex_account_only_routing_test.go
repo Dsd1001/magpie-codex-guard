@@ -57,7 +57,7 @@ func TestCodexQuarantineOnlyChangesAccountPicksAndPreservesOtherProviders(t *tes
 		t.Fatal(err)
 	}
 	keys := decodeKeyStates(t, path)
-	if keys["production"].Off || !slices.Equal(keys["production"].Accounts, []string{"codex/bbb"}) ||
+	if keys["production"].Off || !slices.Equal(keys["production"].Accounts, []string{"codex/!aaa"}) ||
 		!slices.Equal(keys["production"].Models, []string{"codex/*", "cybersol/*"}) {
 		t.Fatalf("one held Codex account must change only account picks: %+v", keys["production"])
 	}
@@ -76,7 +76,7 @@ func TestCodexQuarantineOnlyChangesAccountPicksAndPreservesOtherProviders(t *tes
 	}
 	keys = decodeKeyStates(t, path)
 	if !slices.Equal(keys["production"].Models, []string{"codex/*", "cybersol/*", "gemini/*"}) ||
-		!slices.Equal(keys["production"].Accounts, []string{"codex/bbb"}) {
+		!slices.Equal(keys["production"].Accounts, []string{"codex/!aaa"}) {
 		t.Fatal("Guard clobbered administrator provider permissions")
 	}
 	if !slices.Equal(s.state.Route.ModelBaselines["production"], keys["production"].Models) {
@@ -84,13 +84,13 @@ func TestCodexQuarantineOnlyChangesAccountPicksAndPreservesOtherProviders(t *tes
 	}
 
 	// All Codex accounts are quarantined. Explicit unrelated providers must
-	// remain usable; only the Codex model permission is removed temporarily.
+	// remain usable and the model list stays the administrator's.
 	s.state.Holds["bbb"] = QuarantineHold{Account: "bbb", Model: "codex/gpt-6.1-sol", Risk: "isolated"}
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
 	keys = decodeKeyStates(t, path)
-	if keys["production"].Off || !slices.Equal(keys["production"].Models, []string{"cybersol/*", "gemini/*"}) {
+	if keys["production"].Off || !slices.Equal(keys["production"].Models, []string{"codex/*", "cybersol/*", "gemini/*"}) {
 		t.Fatalf("all Codex held should not turn off independent providers: %+v", keys["production"])
 	}
 	if keys["restricted"].Off || !slices.Equal(keys["restricted"].Models, []string{"cybersol/*"}) {
@@ -99,7 +99,7 @@ func TestCodexQuarantineOnlyChangesAccountPicksAndPreservesOtherProviders(t *tes
 	if !s.VerifyLiveHold("aaa") || !s.VerifyLiveHold("bbb") {
 		t.Fatal("held Codex accounts not excluded by model fallback")
 	}
-	if !slices.Equal(decodeKeyStates(t, path)["production"].Models, []string{"cybersol/*", "gemini/*"}) {
+	if !slices.Equal(decodeKeyStates(t, path)["production"].Models, []string{"codex/*", "cybersol/*", "gemini/*"}) {
 		t.Fatal("model fallback drift")
 	}
 
@@ -111,7 +111,7 @@ func TestCodexQuarantineOnlyChangesAccountPicksAndPreservesOtherProviders(t *tes
 	}
 	keys = decodeKeyStates(t, path)
 	if keys["production"].Off || !slices.Equal(keys["production"].Models, []string{"codex/*", "cybersol/*", "gemini/*"}) ||
-		!slices.Equal(keys["production"].Accounts, []string{"codex/bbb"}) {
+		!slices.Equal(keys["production"].Accounts, []string{"codex/!aaa"}) {
 		t.Fatalf("recovery failed: %+v", keys["production"])
 	}
 	if !s.VerifyLiveHold("aaa") {
@@ -123,35 +123,8 @@ func TestCodexQuarantineOnlyChangesAccountPicksAndPreservesOtherProviders(t *tes
 		t.Fatal(err)
 	}
 	keys = decodeKeyStates(t, path)
-	if keys["production"].Off || !slices.Equal(keys["production"].Accounts, []string{"codex/aaa", "codex/bbb"}) || !slices.Equal(keys["production"].Models, []string{"codex/*", "cybersol/*", "gemini/*"}) {
+	if keys["production"].Off || !slices.Equal(keys["production"].Accounts, nil) || !slices.Equal(keys["production"].Models, []string{"codex/*", "cybersol/*", "gemini/*"}) {
 		t.Fatalf("full recovery changed unrelated provider configuration: %+v", keys["production"])
-	}
-}
-
-func TestCodexModelFallbackCorrectsExternalAccessWideningWithoutApproval(t *testing.T) {
-	s, path := emergencyFixture(t)
-	defer s.Close()
-	dir := filepath.Dir(path)
-	if err := os.WriteFile(filepath.Join(dir, "providers.json"), []byte(`{"providers":[{"id":"codex"},{"id":"cybersol"}]}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	setGatewayModelFixture(t, path, "production", []string{"codex/*", "cybersol/*"})
-	s.state.Holds["aaa"] = QuarantineHold{Account: "aaa", Model: "codex/gpt-6.1-sol"}
-	s.state.Holds["bbb"] = QuarantineHold{Account: "bbb", Model: "codex/gpt-6.1-sol"}
-	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
-		t.Fatal(err)
-	}
-	if decodeKeyStates(t, path)["production"].Off {
-		t.Fatal("healthy external provider was disabled")
-	}
-	// Reintroducing codex/* is now an unsafe modification of Guard's active
-	// temporary Codex model block, not an independent provider edit.
-	setGatewayModelFixture(t, path, "production", []string{"codex/*", "cybersol/*"})
-	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
-		t.Fatal(err)
-	}
-	if got := decodeKeyStates(t, path)["production"]; got.Off || !slices.Equal(got.Models, []string{"cybersol/*"}) {
-		t.Fatal("Codex bypass was not corrected while preserving fallback")
 	}
 }
 
@@ -181,20 +154,19 @@ func TestCodexAccountIsolationPreservesAbsentModelField(t *testing.T) {
 	}
 }
 
-func TestCodexModelFallbackRejectsRoutingGroupAliases(t *testing.T) {
-	s, path := emergencyFixture(t)
-	defer s.Close()
-	dir := filepath.Dir(path)
-	if err := os.WriteFile(filepath.Join(dir, "providers.json"), []byte(`{"providers":[{"id":"codex"},{"id":"cybersol"}]}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	setGatewayModelFixture(t, path, "production", []string{"group/gpt-6.1-sol"})
-	s.state.Holds["aaa"] = QuarantineHold{Account: "aaa", Model: "codex/gpt-6.1-sol"}
-	s.state.Holds["bbb"] = QuarantineHold{Account: "bbb", Model: "codex/gpt-6.1-sol"}
-	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
-		t.Fatal(err)
-	}
-	if !decodeKeyStates(t, path)["production"].Off {
-		t.Fatal("ambiguous model group must fail closed when all Codex accounts are held")
+func TestAllHeldAccountsAreExcludedFromGroupPatternAndUnrestrictedKeys(t *testing.T) {
+	for _, models := range [][]string{nil, {"group/gpt-6.1-sol"}, {"re:^(codex|cybersol)/gpt"}, {"CODEX/*"}} {
+		s, path := emergencyFixture(t)
+		setGatewayModelFixture(t, path, "production", models)
+		s.state.Holds["aaa"] = QuarantineHold{Account: "aaa", Model: "codex/gpt-6.1-sol"}
+		s.state.Holds["bbb"] = QuarantineHold{Account: "bbb", Model: "codex/gpt-6.1-sol"}
+		if _, err := s.ApplyRouting(context.Background(), false); err != nil {
+			t.Fatal(err)
+		}
+		got := decodeKeyStates(t, path)["production"]
+		if got.Off || !slices.Equal(got.Models, models) || !slices.Equal(got.Accounts, []string{"codex/!aaa", "codex/!bbb"}) {
+			t.Fatalf("models %v: held accounts must be excluded and nothing else changed: %+v", models, got)
+		}
+		s.Close()
 	}
 }

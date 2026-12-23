@@ -39,8 +39,8 @@ func emergencyFixture(t *testing.T) (*Service, string) {
 	}
 	s.state.Config = Config{GatewayURL: "http://127.0.0.1:3333", GatewayKey: "PROBE_SECRET_LONG_ENOUGH", DailyLimit: 100}
 	s.state.Route = RoutingState{ProbeKeyID: "probe", AutoApply: true, ExpectedCodexCount: 2}
-	s.state.AccountTargets[accountTargetID("aaa", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "aaa", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy, RouteEligible: true}
-	s.state.AccountTargets[accountTargetID("bbb", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "bbb", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy, RouteEligible: true}
+	s.state.AccountTargets[accountTargetID("aaa", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "aaa", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy}
+	s.state.AccountTargets[accountTargetID("bbb", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "bbb", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy}
 	if err := s.saveLocked(); err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func decodeKeyStates(t *testing.T, path string) map[string]privateGatewayKey {
 	}
 	return out
 }
-func TestFailClosedDisablesKeysWhenNoHealthyCodex(t *testing.T) {
+func TestHeldAccountsAreExcludedWithoutDisablingKeys(t *testing.T) {
 	s, path := emergencyFixture(t)
 	defer s.Close()
 	s.state.Holds["aaa"] = QuarantineHold{Account: "aaa", Risk: "low"}
@@ -77,11 +77,11 @@ func TestFailClosedDisablesKeysWhenNoHealthyCodex(t *testing.T) {
 	if keys["production"].Off {
 		t.Fatal("unrestricted key should remain enabled while healthy bbb exists")
 	}
-	if !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/bbb"}) {
+	if !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/!aaa"}) {
 		t.Fatalf("scope: %v", keys["production"].Accounts)
 	}
-	if keys["restricted"].Off || !reflect.DeepEqual(keys["restricted"].Accounts, []string{"codex/bbb"}) {
-		t.Fatal("managed key failed to select all healthy Codex accounts")
+	if keys["restricted"].Off || !reflect.DeepEqual(keys["restricted"].Accounts, []string{"codex/aaa", "codex/!aaa"}) {
+		t.Fatal("an account the administrator did not pick was opened, or the held one stayed usable")
 	}
 	if keys["probe"].Off {
 		t.Fatal("probe key was disabled")
@@ -90,8 +90,8 @@ func TestFailClosedDisablesKeysWhenNoHealthyCodex(t *testing.T) {
 		t.Fatal("existing disabled key was enabled")
 	}
 
-	// Now everyone is isolated. Every production Key must become OFF even
-	// if its baseline accounts list was empty.
+	// Now everyone is isolated. Keys stay on for their other providers, and
+	// every held account is excluded.
 	s.state.Holds["bbb"] = QuarantineHold{Account: "bbb", Risk: "high"}
 	plan, err = s.ApplyRouting(context.Background(), false)
 	if err != nil {
@@ -101,10 +101,15 @@ func TestFailClosedDisablesKeysWhenNoHealthyCodex(t *testing.T) {
 		t.Fatal(plan.Quarantined)
 	}
 	keys = decodeKeyStates(t, path)
-	for _, id := range []string{"production", "restricted", "alreadyoff"} {
-		if !keys[id].Off {
-			t.Fatalf("production key %s is still enabled while all accounts are held", id)
+	for _, id := range []string{"production", "restricted"} {
+		for _, account := range []string{"aaa", "bbb"} {
+			if keys[id].Off || keyAllowsAccount(keys[id].Accounts, "codex", account) {
+				t.Fatalf("key %s was disabled or still reaches held %s: %+v", id, account, keys[id])
+			}
 		}
+	}
+	if !keys["alreadyoff"].Off || len(keys["alreadyoff"].Accounts) != 0 {
+		t.Fatal("administrator-disabled key was changed")
 	}
 	if keys["probe"].Off {
 		t.Fatal("probe key must remain operational")
@@ -123,11 +128,11 @@ func TestFailClosedDisablesKeysWhenNoHealthyCodex(t *testing.T) {
 	if keys["production"].Off {
 		t.Fatal("business key not reenabled after recovery")
 	}
-	if !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/bbb"}) {
+	if !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/!aaa"}) {
 		t.Fatalf("unhealthy account got routed %v", keys["production"].Accounts)
 	}
-	if keys["restricted"].Off || !reflect.DeepEqual(keys["restricted"].Accounts, []string{"codex/bbb"}) {
-		t.Fatal("recovery used a historical whitelist instead of healthy state")
+	if keys["restricted"].Off || !reflect.DeepEqual(keys["restricted"].Accounts, []string{"codex/aaa", "codex/!aaa"}) {
+		t.Fatal("administrator pick was not kept beside the exclusion")
 	}
 	if !keys["alreadyoff"].Off {
 		t.Fatal("originally disabled key got incorrectly enabled")
@@ -138,10 +143,10 @@ func TestFailClosedDisablesKeysWhenNoHealthyCodex(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys = decodeKeyStates(t, path)
-	if keys["production"].Off || !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/aaa", "codex/bbb"}) {
+	if keys["production"].Off || len(keys["production"].Accounts) != 0 {
 		t.Fatal("production baseline not restored")
 	}
-	if keys["restricted"].Off || !reflect.DeepEqual(keys["restricted"].Accounts, []string{"codex/aaa", "codex/bbb"}) {
+	if keys["restricted"].Off || !reflect.DeepEqual(keys["restricted"].Accounts, []string{"codex/aaa"}) {
 		t.Fatal("restricted baseline not restored")
 	}
 	if !keys["alreadyoff"].Off {
@@ -199,8 +204,8 @@ func TestResetDoesNotClearEmergencyRouteRestrictions(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys := decodeKeyStates(t, path)
-	if !keys["production"].Off || !keys["restricted"].Off {
-		t.Fatal("reset unexpectedly enabled production keys")
+	if keyAllowsAccount(keys["production"].Accounts, "codex", "aaa") || keyAllowsAccount(keys["restricted"].Accounts, "codex", "aaa") {
+		t.Fatal("reset released an account before a new sync")
 	}
 	if !keys["alreadyoff"].Off {
 		t.Fatal("restore illegally enabled a previously disabled key")
@@ -267,7 +272,7 @@ func TestOrdinaryThreeFailuresIsolateWithoutFingerprintRequest(t *testing.T) {
 		t.Fatalf("daily budget incorrectly charged %d", s.state.Spent[day])
 	}
 	keys := decodeKeyStates(t, path)
-	if keys["production"].Off || !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/bbb"}) {
+	if keys["production"].Off || !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/!aaa"}) {
 		t.Fatalf("ordinary isolation did not exclude quarantined account: %+v", keys["production"])
 	}
 }

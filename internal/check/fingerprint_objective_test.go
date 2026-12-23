@@ -284,7 +284,7 @@ func TestFingerprintObjectiveProductionRoutingAndRecovery(t *testing.T) {
 		t.Fatalf("unified hold not created: %+v", h)
 	}
 	keys := decodeKeyStates(t, path)
-	if !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/bbb"}) {
+	if !reflect.DeepEqual(keys["production"].Accounts, []string{"codex/!aaa"}) {
 		t.Fatalf("production still allows held account: %v", keys["production"].Accounts)
 	}
 	if keys["restricted"].Off || keys["probe"].Off {
@@ -307,7 +307,7 @@ func TestFingerprintObjectiveProductionRoutingAndRecovery(t *testing.T) {
 	}
 	keys = decodeKeyStates(t, path)
 	// Recovery selects all currently verified accounts, never an old whitelist.
-	if keys["production"].Off || !slices.Equal(keys["production"].Accounts, []string{"codex/aaa", "codex/bbb"}) {
+	if keys["production"].Off || len(keys["production"].Accounts) != 0 {
 		t.Fatalf("production did not restore allowed identities: %+v", keys["production"])
 	}
 	if keys["restricted"].Off || keys["probe"].Off || !keys["alreadyoff"].Off {

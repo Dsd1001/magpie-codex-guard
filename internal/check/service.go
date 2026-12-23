@@ -24,7 +24,6 @@ type Config struct {
 }
 
 type AccountTarget struct {
-	RouteEligible          bool          `json:"route_eligible,omitempty"` // valid pass, retained through neutral retries; Holds always win
 	ConsecutiveUnavailable int           `json:"consecutive_unavailable,omitempty"`
 	UnavailablePrompt      string        `json:"unavailable_prompt,omitempty"`
 	Account                string        `json:"account"`
@@ -41,6 +40,7 @@ type AccountTarget struct {
 	FingerprintExpected    string        `json:"fingerprint_expected,omitempty"`
 	TimingOverride         *TimingPolicy `json:"timing_override,omitempty"`
 	Missing                bool          `json:"missing,omitempty"`
+	TurnedOff              bool          `json:"turned_off,omitempty"` // by the user, in Magpie
 	FingerprintVersion     string        `json:"fingerprint_version,omitempty"`
 	LastFingerprintAt      time.Time     `json:"last_fingerprint_at,omitempty"`
 	NextFingerprintAt      time.Time     `json:"next_fingerprint_at,omitempty"`
@@ -92,6 +92,7 @@ type QuarantineHold struct {
 type State struct {
 	Config           Config                    `json:"config"`
 	AccountTargets   map[string]*AccountTarget `json:"account_targets"`
+	RemovedTargets   map[string]bool           `json:"removed_targets,omitempty"` // administrator removals, skipped by automatic enrollment
 	AccountResults   []AccountResult           `json:"account_results"`
 	CustomPrompts    []Prompt                  `json:"custom_prompts,omitempty"`
 	AutoPromptPolicy AutoPromptPolicy          `json:"auto_prompt_policy"`
@@ -118,6 +119,9 @@ type Service struct {
 	health             string
 	fingerprint        FingerprintRunner
 	scheduleWake       chan struct{}
+
+	magpieVersionChecked time.Time
+	accountUseError      string
 }
 
 func Secret() string {
@@ -191,9 +195,6 @@ func New(dir, gate string) (*Service, error) {
 				store.Close()
 				return nil, err
 			}
-		}
-		if t.State == PhaseHealthy {
-			t.RouteEligible = true
 		}
 		if t.State == "checking" {
 			t.State = "unavailable"

@@ -30,17 +30,15 @@ fallback candidates for a Codex detection request.
 
 Independent providers do not require enrollment to remain production fallback
 candidates. Guard reads actual providers and mixed routing groups dynamically.
-It removes only Codex account selections and, when necessary, temporarily
-restricts Codex model access or Codex group members using the existing safe
-fallback mechanism. Provider names, model names and group names are not fixed.
+It excludes only the quarantined Codex accounts and, when none is left,
+temporarily turns off the Codex members of mixed routing groups. Provider names, model names and group names are not fixed.
 
 Other-provider account selections, administrator model permissions, disabled
 keys, group members, ordering, priorities and routing strategies are preserved.
 An administrator editing those fields does not require whitelist approval.
-On recovery, Guard removes only its own temporary restrictions. Where a key's
-ambiguous/unlimited model scope cannot safely retain independent traffic, the
-existing conservative key-disable fallback remains; quarantined Codex accounts
-must never be released through an empty account list.
+Guard keeps a quarantined account out of a key with one `codex/!<id>` entry and
+on recovery removes only the entries it added. Keys stay enabled and their
+model permissions are not touched.
 
 See the [README](../README.md) for configuration, reset semantics and the
 unchanged Codex detection/recovery rules.

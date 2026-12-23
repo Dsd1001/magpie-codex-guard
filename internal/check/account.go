@@ -47,9 +47,14 @@ func (s *Service) SetAccountTarget(account, model string, enabled bool) error {
 		return errors.New("账号仍被隔离，不能通过停用监测清除隔离；请通过恢复流程处理")
 	}
 	before := *target
+	removed := s.state.RemovedTargets[id]
 	target.Enabled = enabled
+	delete(s.state.RemovedTargets, id)
 	if err := s.saveLocked(); err != nil {
 		*target = before
+		if removed {
+			s.state.RemovedTargets[id] = true
+		}
 		return err
 	}
 	return nil
@@ -69,8 +74,14 @@ func (s *Service) DeleteAccountTarget(account, model string) error {
 		return errors.New("未找到监测目标")
 	}
 	delete(s.state.AccountTargets, id)
+	// Automatic model inheritance must not undo an explicit removal.
+	if s.state.RemovedTargets == nil {
+		s.state.RemovedTargets = map[string]bool{}
+	}
+	s.state.RemovedTargets[id] = true
 	if err := s.saveLocked(); err != nil {
 		s.state.AccountTargets[id] = old
+		delete(s.state.RemovedTargets, id)
 		return err
 	}
 	return nil
@@ -92,7 +103,7 @@ func (s *Service) DiscoverAccountTargets(model string) (int, error) {
 	if s.accountProbeActive {
 		return 0, errors.New("检测运行中")
 	}
-	created := []string{}
+	created, readded := []string{}, []string{}
 	for _, a := range accounts {
 		if !matchesAccountModel(a, model) {
 			continue
@@ -102,11 +113,18 @@ func (s *Service) DiscoverAccountTargets(model string) (int, error) {
 			target := &AccountTarget{Account: a.ID, Model: model, State: "unverified", Enabled: true}
 			s.state.AccountTargets[id] = target
 			created = append(created, id)
+			if s.state.RemovedTargets[id] {
+				delete(s.state.RemovedTargets, id)
+				readded = append(readded, id)
+			}
 		}
 	}
 	if err := s.saveLocked(); err != nil {
 		for _, id := range created {
 			delete(s.state.AccountTargets, id)
+		}
+		for _, id := range readded {
+			s.state.RemovedTargets[id] = true
 		}
 		return 0, err
 	}
@@ -156,9 +174,6 @@ func (s *Service) TriggerAccount(account, model, prompt string, manual bool) err
 	if configErr != nil {
 		s.mu.Unlock()
 		return configErr
-	}
-	if target.State == PhaseHealthy {
-		target.RouteEligible = true
 	}
 	if !manual {
 		target.State = "checking"
@@ -224,7 +239,9 @@ func (s *Service) runAccount(parent context.Context, epoch uint64, account, mode
 			routeChanged = s.applyDetectionVerdictLocked(t, verdict, p.ID, now)
 			if verdict == "connection_error" && err != nil {
 				t.Reason = err.Error()
-				s.state.Route.LastError = err.Error()
+				s.noteProbeErrorLocked(err.Error())
+			} else {
+				s.clearProbeErrorLocked()
 			}
 		}
 	}

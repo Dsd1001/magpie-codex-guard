@@ -3,7 +3,6 @@ package check
 import (
 	"context"
 	"os"
-	"slices"
 	"testing"
 )
 
@@ -17,7 +16,7 @@ func TestConfigureControllerNeedsNoCountApprovalAndSyncsImmediately(t *testing.T
 	}
 	keys := decodeKeyStates(t, path)
 	for _, id := range []string{"production", "restricted"} {
-		if keys[id].Off || !slices.Equal(keys[id].Accounts, []string{"codex/bbb"}) {
+		if keys[id].Off || keyAllowsAccount(keys[id].Accounts, "codex", "aaa") {
 			t.Fatal("not synced", id)
 		}
 	}

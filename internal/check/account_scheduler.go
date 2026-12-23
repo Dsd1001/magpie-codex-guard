@@ -50,7 +50,7 @@ func (s *Service) scheduleOneAccount(now time.Time, _ bool) error {
 		return errors.New("没有可自动判分的客观题")
 	}
 	for _, t := range s.state.AccountTargets {
-		if t == nil || !t.Enabled || !live[t.Account] || modelProvider(t.Model) != "codex" {
+		if t == nil || !t.Enabled || t.TurnedOff || !live[t.Account] || modelProvider(t.Model) != "codex" {
 			continue
 		}
 		hold, held := s.state.Holds[t.Account]
@@ -148,7 +148,13 @@ func (s *Service) StartAccountScheduler() {
 	}()
 }
 func (s *Service) schedulerTick(now time.Time) {
+	clean := true
 	if _, err := s.SyncLiveAccountTargets(); err != nil {
+		clean = false
+		s.noteSchedulerError(err)
+	}
+	if err := s.syncAccountUse(s.ctx); err != nil {
+		clean = false
 		s.noteSchedulerError(err)
 	}
 	s.mu.Lock()
@@ -160,13 +166,35 @@ func (s *Service) schedulerTick(now time.Time) {
 		_, err := s.applyAutomaticRouting(ctx)
 		cancel()
 		if err != nil {
+			clean = false
 			s.noteSchedulerError(err)
 		}
 	}
 	// File contention or an administrator editing account picks must not
 	// prevent probes, isolation decisions, or recovery checks from running.
 	if err := s.scheduleOneAccount(now, true); err != nil {
+		clean = false
 		s.noteSchedulerError(err)
+	}
+	if clean {
+		s.clearSchedulerError()
+	}
+}
+
+// Observation mode never runs a routing sync, so a clean tick has to retire
+// stale scheduler errors itself. Probe errors and unfinished writes remain.
+func (s *Service) clearSchedulerError() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	route := &s.state.Route
+	if route.LastError == "" || route.LastErrorFromProbe || route.Pending {
+		return
+	}
+	previous := route.LastError
+	route.LastError = ""
+	if err := s.store.Save(s.state); err != nil {
+		route.LastError = previous
+		s.health = err.Error()
 	}
 }
 func (s *Service) noteSchedulerError(err error) {
@@ -183,6 +211,7 @@ func (s *Service) noteSchedulerError(err error) {
 		return
 	}
 	s.state.Route.LastError = message
+	s.state.Route.LastErrorFromProbe = false
 	if e := s.store.Save(s.state); e != nil {
 		s.health = e.Error()
 	}

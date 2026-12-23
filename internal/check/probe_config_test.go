@@ -101,7 +101,7 @@ func TestInvalidDedicatedKeyNeverUsesLegacyOrProductionCredential(t *testing.T) 
 			if err == nil || !isConnectionError(err) {
 				t.Fatalf("missing explicit key configuration error: %v", err)
 			}
-			if target.ConsecutiveFails != 2 || target.ConsecutiveUnavailable != 2 || !target.RouteEligible || len(s.state.Holds) != 0 || s.accountProbeActive {
+			if target.ConsecutiveFails != 2 || target.ConsecutiveUnavailable != 2 || len(s.state.Holds) != 0 || s.accountProbeActive {
 				t.Fatal("key error changed account decision")
 			}
 			after, _ := os.ReadFile(path)
@@ -212,7 +212,7 @@ func TestGatewayAuthenticationAndEndpointErrorsNeverAccumulateIsolationFailures(
 				}
 				s.wg.Wait()
 			}
-			if len(s.state.Holds) != 0 || target.State != "connection_error" || target.ConsecutiveFails != 2 || target.ConsecutiveUnavailable != 2 || !target.RouteEligible {
+			if len(s.state.Holds) != 0 || target.State != "connection_error" || target.ConsecutiveFails != 2 || target.ConsecutiveUnavailable != 2 {
 				t.Fatalf("Gateway fault changed account decision: %+v", target)
 			}
 		})
@@ -274,11 +274,12 @@ func TestResetAndRestartDoNotImplicitlyRestoreProductionRouting(t *testing.T) {
 	if _, err := loaded.ApplyRouting(cancelled, false); err == nil {
 		t.Fatal("cancelled routing write proceeded")
 	}
-	// Explicit sync is distinct from reset: pending accounts must now be excluded.
+	// Explicit sync is distinct from reset: without holds, every account serves.
 	if _, err := loaded.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if !decodeKeyStates(t, path)["production"].Off {
-		t.Fatal("manual sync treated pending accounts as healthy")
+	key := decodeKeyStates(t, path)["production"]
+	if key.Off || len(key.Accounts) != 0 {
+		t.Fatalf("manual sync excluded accounts without a hold: off=%v accounts=%v", key.Off, key.Accounts)
 	}
 }

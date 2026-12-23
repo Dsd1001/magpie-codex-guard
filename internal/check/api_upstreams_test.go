@@ -159,31 +159,25 @@ func TestLegacyAPITargetSupportsManualDiagnosisButNoAutomaticIsolation(t *testin
 	}
 }
 
-func TestTemporaryCodexRestrictionsPreserveAdministratorProviderEdits(t *testing.T) {
+func TestModelRestrictionsFromOlderVersionAreRemovedKeepingAdministratorEdits(t *testing.T) {
 	s, path, _ := apiFixture(t)
 	defer s.Close()
-	setGatewayModelFixture(t, path, "production", []string{"codex/*", "pipio/*", "cybersol/*"})
 	for _, id := range []string{"aaa", "bbb"} {
 		s.state.Holds[id] = QuarantineHold{Account: id, Model: "codex/gpt-6.1-sol"}
 	}
-	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
-		t.Fatal(err)
-	}
+	// An earlier Guard had removed codex/*; the administrator then dropped cybersol.
+	s.state.Route.Expected = map[string][]string{"production": {}}
+	s.state.Route.ModelBaselines = map[string][]string{"production": {"codex/*", "pipio/*", "cybersol/*"}}
+	s.state.Route.ModelExpected = map[string][]string{"production": {"pipio/*", "cybersol/*"}}
 	setGatewayModelFixture(t, path, "production", []string{"pipio/gpt-6.1-sol"})
-	s.state.Route.Pending = true // restart after an interrupted previous sync
-	if _, err := s.RecoverRoutingJournal(context.Background()); err != nil {
+	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
 	got := decodeKeyStates(t, path)["production"]
-	if got.Off || !slices.Equal(got.Models, []string{"pipio/gpt-6.1-sol"}) {
-		t.Fatal("independent-provider edits lost during pending recovery")
+	if got.Off || !slices.Equal(got.Models, []string{"pipio/gpt-6.1-sol", "codex/*"}) {
+		t.Fatal("Codex models not returned, or newer provider permissions overwritten", got.Models)
 	}
-	delete(s.state.Holds, "bbb")
-	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
-		t.Fatal(err)
-	}
-	got = decodeKeyStates(t, path)["production"]
-	if got.Off || !slices.Contains(got.Models, "codex/*") || !slices.Contains(got.Models, "pipio/gpt-6.1-sol") || slices.Contains(got.Models, "cybersol/*") {
-		t.Fatal("Codex recovery overwrote newer unrelated provider permissions", got.Models)
+	if keyAllowsAccount(got.Accounts, "codex", "aaa") || keyAllowsAccount(got.Accounts, "codex", "bbb") {
+		t.Fatal("held accounts became usable", got.Accounts)
 	}
 }

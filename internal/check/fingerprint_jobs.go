@@ -68,9 +68,6 @@ func (s *Service) TriggerFingerprint(account, model string, manual bool) error {
 		s.mu.Unlock()
 		return configErr
 	}
-	if target.State == PhaseHealthy {
-		target.RouteEligible = true
-	}
 	expected, refErr := resolveFingerprintReference(model, target.FingerprintExpected)
 	runner := s.fingerprint
 	probeCtx, epoch := s.beginAccountProbeLocked()

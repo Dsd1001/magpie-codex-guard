@@ -60,9 +60,6 @@ func (s *Service) TriggerAutomaticFingerprint(account, model string) error {
 		s.mu.Unlock()
 		return configErr
 	}
-	if target.State == PhaseHealthy {
-		target.RouteEligible = true
-	}
 	expected, refErr := resolveFingerprintReference(model, target.FingerprintExpected)
 	runner := s.fingerprint
 	before := *target
@@ -120,8 +117,9 @@ func (s *Service) runAutomaticFingerprint(ctx context.Context, epoch uint64, acc
 		routeChanged = s.applyDetectionVerdictLocked(t, verdict, FingerprintPromptID, now)
 		if verdict == "connection_error" {
 			t.Reason = report.Diagnostic
-			s.state.Route.LastError = report.Diagnostic
+			s.noteProbeErrorLocked(report.Diagnostic)
 		} else {
+			s.clearProbeErrorLocked()
 			t.FingerprintVersion = report.Version
 			t.LastFingerprintAt = now
 		}
