@@ -130,7 +130,7 @@ function renderAccounts(){
    await api('/api/account-target','POST',{account:t.account,model:t.model,enabled:!t.enabled})
   }));
   const del=accountButton('移除',()=>action(async()=>{
-   if(!confirm('确定移除该账号的监测目标？历史记录不会删除。'))return;
+   if(!confirm('确定移除该账号的监测目标？移除后不会自动加回，账号仍可用于生产；历史记录不会删除。'))return;
    await api('/api/account-target','DELETE',{account:t.account,model:t.model});
   }));
   if(hold||missing){toggle.disabled=true;del.disabled=true}
@@ -453,7 +453,7 @@ $('saveRoute').onclick=()=>action(async()=>{
 $('previewRoute').onclick=()=>action(async()=>{
  const plan=await api('/api/routing/preview');
  const keyNames=new Map((current.keys||[]).map(k=>[k.id,k.name]));
- const parts=[`路由模式：${plan.mode}`,`隔离账号数：${plan.quarantined?.length||0}`,`待检测或排除账号数：${plan.excluded?.length||0}`];
+ const parts=[`路由模式：${plan.mode}`,`隔离账号数：${plan.quarantined?.length||0}`,`从生产路由排除账号数：${plan.excluded?.length||0}`];
  for(const p of plan.keys||[]){
   const note=p.is_probe?'（检测专用）':p.off_after?' · 暂时停用':p.off_before&&!p.off_after?' · 恢复启用':'';
   parts.push(`${keyNames.get(p.key_id)||'Gateway Key'}：白名单 ${p.before?.length||0} → ${p.after?.length||0} 条${note}`);

@@ -51,7 +51,7 @@ export default {
       provider:'magpie-codex-guard',
     methods: [true,false].map(remote=>({ type: 'oauth', label: remote?'打开临时远程控制台（Cloudflare）':'打开本机 Codex Guard 控制台', async authorize() {
       const v = await start(options);
-      const binary=remote?await resolveCloudflared(options,options.dataDir || path.join(os.homedir(), '.config', 'magpie-magpie-codex-guard')):undefined;
+      const binary=remote?await resolveCloudflared(options,options.dataDir || path.join(os.homedir(), '.config', 'magpie-codex-guard')):undefined;
       const r=await fetch(v.origin+'/api/console',{method:'POST',headers:{authorization:'Bearer '+v.control,'content-type':'application/json'},body:JSON.stringify({remote,binary})});
       if(!r.ok)throw Error(await r.text());const {url}=await r.json();
       if(remote){

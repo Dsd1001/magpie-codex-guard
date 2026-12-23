@@ -24,7 +24,6 @@ type Config struct {
 }
 
 type AccountTarget struct {
-	RouteEligible          bool          `json:"route_eligible,omitempty"` // valid pass, retained through neutral retries; Holds always win
 	ConsecutiveUnavailable int           `json:"consecutive_unavailable,omitempty"`
 	UnavailablePrompt      string        `json:"unavailable_prompt,omitempty"`
 	Account                string        `json:"account"`
@@ -92,6 +91,7 @@ type QuarantineHold struct {
 type State struct {
 	Config           Config                    `json:"config"`
 	AccountTargets   map[string]*AccountTarget `json:"account_targets"`
+	RemovedTargets   map[string]bool           `json:"removed_targets,omitempty"` // administrator removals, skipped by automatic enrollment
 	AccountResults   []AccountResult           `json:"account_results"`
 	CustomPrompts    []Prompt                  `json:"custom_prompts,omitempty"`
 	AutoPromptPolicy AutoPromptPolicy          `json:"auto_prompt_policy"`
@@ -191,9 +191,6 @@ func New(dir, gate string) (*Service, error) {
 				store.Close()
 				return nil, err
 			}
-		}
-		if t.State == PhaseHealthy {
-			t.RouteEligible = true
 		}
 		if t.State == "checking" {
 			t.State = "unavailable"

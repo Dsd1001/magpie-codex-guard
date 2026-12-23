@@ -55,7 +55,7 @@ func accountSwapFixture(t *testing.T) (*Service, string) {
 	return s, path
 }
 
-func TestAutoDiscoveryNewAccountsStayPendingUntilPassed(t *testing.T) {
+func TestAutoDiscoveryNewAccountsServeUnlessQuarantined(t *testing.T) {
 	s, path := accountSwapFixture(t)
 	defer s.Close()
 	swapCodexLoginFile(t, path, false, true)
@@ -68,18 +68,18 @@ func TestAutoDiscoveryNewAccountsStayPendingUntilPassed(t *testing.T) {
 	}
 	const newID = "ccdd112233445566"
 	target := s.state.AccountTargets[accountTargetID(newID, "codex/gpt-6.1-sol")]
-	if target == nil || target.State != "unverified" || target.RouteEligible {
-		t.Fatal("new login bypassed detection")
+	if target == nil || target.State != "unverified" {
+		t.Fatal("new login was not enrolled for detection")
 	}
 	editMockKeyScope(t, path, "production", []string{"codex/" + newID, "codex/" + departedID})
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/aaa", "codex/bbb"}) {
-		t.Fatal("new/deleted login routed", got)
+	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/aaa", "codex/bbb", "codex/" + newID}) {
+		t.Fatal("pending login must serve and deleted login must not", got)
 	}
 	s.mu.Lock()
-	s.applyDetectionVerdictLocked(target, "passed", "milk", time.Now())
+	s.applyDetectionVerdictLocked(target, "failed", FingerprintPromptID, time.Now())
 	err = s.saveLocked()
 	s.mu.Unlock()
 	if err != nil {
@@ -88,8 +88,8 @@ func TestAutoDiscoveryNewAccountsStayPendingUntilPassed(t *testing.T) {
 	if _, err := s.ApplyRouting(context.Background(), false); err != nil {
 		t.Fatal(err)
 	}
-	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Contains(got, "codex/"+newID) || slices.Contains(got, "codex/"+departedID) {
-		t.Fatal(got)
+	if got := decodeKeyStates(t, path)["production"].Accounts; !slices.Equal(got, []string{"codex/aaa", "codex/bbb"}) {
+		t.Fatal("quarantined new login still routed", got)
 	}
 	if _, ok := s.state.Holds[departedID]; !ok {
 		t.Fatal("deleted login history lost")

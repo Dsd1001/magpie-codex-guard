@@ -98,7 +98,7 @@ func TestObjectiveFingerprintIsolationAndRecoveryIntegration(t *testing.T) {
 	model := "codex/gpt-6.1-sol"
 	id := accountTargetID("aaa", model)
 	s.state.AccountTargets[id] = &AccountTarget{Account: "aaa", Model: model, Enabled: true, State: "unverified"}
-	s.state.AccountTargets[accountTargetID("bbb", model)] = &AccountTarget{Account: "bbb", Model: model, Enabled: true, State: PhaseHealthy, RouteEligible: true}
+	s.state.AccountTargets[accountTargetID("bbb", model)] = &AccountTarget{Account: "bbb", Model: model, Enabled: true, State: PhaseHealthy}
 	fake := &fakeFingerprint{verdict: "mismatch"}
 	s.fingerprint = fake
 	if err := s.saveLocked(); err != nil {

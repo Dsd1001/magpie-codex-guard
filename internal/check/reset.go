@@ -46,7 +46,6 @@ func resetAllAccountMonitoringState(state *State) {
 		if target == nil {
 			continue
 		}
-		target.RouteEligible = false
 		target.State = "unverified"
 		target.Reason = ""
 		target.CheckedAt = time.Time{}
@@ -65,4 +64,5 @@ func resetAllAccountMonitoringState(state *State) {
 	state.Route.ExpectedCodexCount = 0
 	state.Route.AwaitingDetection = true
 	state.Route.LastError = ""
+	state.Route.LastErrorFromProbe = false
 }

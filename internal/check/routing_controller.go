@@ -36,6 +36,7 @@ type RoutingState struct {
 	Pending                bool                `json:"pending"`
 	PendingRestore         bool                `json:"pending_restore,omitempty"`
 	LastError              string              `json:"last_error,omitempty"`
+	LastErrorFromProbe     bool                `json:"last_error_from_probe,omitempty"`
 	LastApplied            time.Time           `json:"last_applied,omitempty"`
 	Audit                  []RoutingAudit      `json:"audit,omitempty"`
 	ModelBaselines         map[string][]string `json:"model_baselines,omitempty"`
@@ -153,7 +154,7 @@ func routingKnownIDs(codex []CodexAccount) []string {
 }
 
 // routingExcluded is derived from current live Codex accounts, not historical
-// account allowlists. Pending accounts are excluded without being quarantined.
+// account allowlists. Only quarantined accounts are excluded.
 func routingExcluded(state State, codex []CodexAccount) ([]string, error) {
 	var excluded []string
 	for _, a := range codex {
@@ -309,8 +310,8 @@ func (s *Service) applyRouting(ctx context.Context, automatic bool) (RoutingPrev
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// Recheck cancellation/settings after acquiring the lock. A scheduler
-	// handoff queued before reset must not write pending-account permissions
-	// after reset, nor continue after the administrator disables automation.
+	// handoff queued before reset must not write production permissions after
+	// reset, nor continue after the administrator disables automation.
 	if err := ctx.Err(); err != nil {
 		return RoutingPreview{}, err
 	}
@@ -445,6 +446,7 @@ func (s *Service) applyRouting(ctx context.Context, automatic bool) (RoutingPrev
 	route.Quarantined = quarantineSet(preview.Quarantined)
 	route.AwaitingDetection = false
 	route.LastError = ""
+	route.LastErrorFromProbe = false
 	if changed {
 		route.LastApplied = time.Now()
 		route.Audit = append(slices.Clone(route.Audit), RoutingAudit{At: route.LastApplied, Action: "sync", KeyCount: len(keys), Quarantined: slices.Clone(preview.Quarantined)})

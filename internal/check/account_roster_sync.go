@@ -73,7 +73,7 @@ func (s *Service) SyncLiveAccountTargets() (AccountRosterSync, error) {
 				continue
 			}
 			id := accountTargetID(a.ID, model)
-			if s.state.AccountTargets[id] != nil {
+			if s.state.AccountTargets[id] != nil || s.state.RemovedTargets[id] {
 				continue
 			}
 			t := &AccountTarget{

@@ -39,7 +39,7 @@
       <div class="actions-inline">
         <button id="syncAccountRoster" class="subtle">同步 Magpie 账号</button>
       </div>
-      <p class="hint">新增 Codex 账号自动继承已启用的检测模型，首次通过前保持待检测；删除账号后停止检测并在下次同步时从生产路由移除。</p>
+      <p class="hint">新增 Codex 账号自动继承已启用的检测模型，待检测期间照常参与生产路由，只有检测判定隔离才会移出；删除账号后停止检测并在下次同步时从生产路由移除。</p>
       <div class="actions-inline">
         <button id="resetAllAccountStates" class="danger" type="button">重置全部账号隔离／检测状态</button>
         <span class="hint">立即取消旧检测并丢弃未完成结果，只清空当前检测和隔离状态；保留历史、配置和生产 Key 当前权限。后续按新的有效检测结果同步路由。</span>

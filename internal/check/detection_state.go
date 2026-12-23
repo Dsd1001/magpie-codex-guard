@@ -27,15 +27,10 @@ func (s *Service) applyDetectionVerdictLocked(target *AccountTarget, verdict, pr
 			newHold.Cause = verdict
 		}
 		s.state.Holds[target.Account] = newHold
-		target.RouteEligible = false
 	} else if release {
 		delete(s.state.Holds, target.Account)
-		target.RouteEligible = true
 	} else if held {
 		s.state.Holds[target.Account] = hold
-		target.RouteEligible = false
-	} else if target.State == PhaseHealthy {
-		target.RouteEligible = true
 	}
 	valid := verdict == "passed" || verdict == "failed" || verdict == "http_401" || verdict == "http_404" || first || release
 	if valid {
@@ -44,19 +39,23 @@ func (s *Service) applyDetectionVerdictLocked(target *AccountTarget, verdict, pr
 	return valid
 }
 
+// Only a hold created by a detection verdict removes an account from production.
+// Pending, unavailable, unmonitored and newly added logins keep serving.
 func accountRouteEligible(state State, account string) bool {
-	if _, held := state.Holds[account]; held {
-		return false
+	_, held := state.Holds[account]
+	return !held
+}
+
+// Connection errors reported by a probe stay visible until a later probe gets
+// through. Scheduler errors are cleared by the next clean scheduler tick.
+func (s *Service) noteProbeErrorLocked(message string) {
+	s.state.Route.LastError = message
+	s.state.Route.LastErrorFromProbe = true
+}
+
+func (s *Service) clearProbeErrorLocked() {
+	if s.state.Route.LastErrorFromProbe {
+		s.state.Route.LastError = ""
+		s.state.Route.LastErrorFromProbe = false
 	}
-	found := false
-	for _, target := range state.AccountTargets {
-		if target == nil || target.Account != account || !target.Enabled || target.Missing || modelProvider(target.Model) != "codex" {
-			continue
-		}
-		found = true
-		if !target.RouteEligible && target.State != PhaseHealthy {
-			return false
-		}
-	}
-	return found
 }

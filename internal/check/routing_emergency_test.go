@@ -39,8 +39,8 @@ func emergencyFixture(t *testing.T) (*Service, string) {
 	}
 	s.state.Config = Config{GatewayURL: "http://127.0.0.1:3333", GatewayKey: "PROBE_SECRET_LONG_ENOUGH", DailyLimit: 100}
 	s.state.Route = RoutingState{ProbeKeyID: "probe", AutoApply: true, ExpectedCodexCount: 2}
-	s.state.AccountTargets[accountTargetID("aaa", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "aaa", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy, RouteEligible: true}
-	s.state.AccountTargets[accountTargetID("bbb", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "bbb", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy, RouteEligible: true}
+	s.state.AccountTargets[accountTargetID("aaa", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "aaa", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy}
+	s.state.AccountTargets[accountTargetID("bbb", "codex/gpt-6.1-sol")] = &AccountTarget{Account: "bbb", Model: "codex/gpt-6.1-sol", Enabled: true, State: PhaseHealthy}
 	if err := s.saveLocked(); err != nil {
 		t.Fatal(err)
 	}
